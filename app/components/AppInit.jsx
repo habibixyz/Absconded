@@ -13,6 +13,18 @@ export default function AppInit() {
       try {
         window.focus()
       } catch (e) {}
+
+      // Register offline Service Worker for caching manuscripts and static assets
+      if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
+        navigator.serviceWorker
+          .register('/sw.js')
+          .then((reg) => {
+            console.log('[SW] Absconded offline service worker active:', reg.scope)
+          })
+          .catch((err) => {
+            console.warn('[SW] Service worker registration failed:', err)
+          })
+      }
     }
 
     if (!Capacitor.isNativePlatform()) return

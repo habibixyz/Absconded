@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { books } from './data'
 import Transcoder from './components/Transcoder'
 import BookmarksDrawer from './components/BookmarksDrawer'
@@ -276,6 +276,7 @@ export default function Home() {
   const [bookmarkToast, setBookmarkToast] = useState("")
   const [showScrollTop, setShowScrollTop] = useState(false)
   const [apkModalOpen, setApkModalOpen] = useState(false)
+  const [zenMode, setZenMode] = useState(false)
 
   // Reader Appearance & Speed Suite
   const [bionicReading, setBionicReading] = useState(false)
@@ -910,6 +911,51 @@ export default function Home() {
     })
   }
 
+  // Move to the previous chapter or back to index
+  const handlePrevChapter = () => {
+    if (!selectedBook || !selectedChapter) return
+    const currentIndex = selectedBook.sections.findIndex(s => s.id === selectedChapter.id)
+    navigate(() => {
+      if (currentIndex > 0) {
+        setSelectedChapter(selectedBook.sections[currentIndex - 1])
+      } else {
+        setSelectedChapter(null)
+        setShowCover(true)
+      }
+    })
+  }
+
+  // Touch gesture swipe handling for native e-reader chapter turns
+  const touchStartXRef = useRef(0)
+  const touchStartYRef = useRef(0)
+  const touchStartTimeRef = useRef(0)
+
+  const handleTouchStart = (e) => {
+    if (e.touches && e.touches.length === 1) {
+      touchStartXRef.current = e.touches[0].clientX
+      touchStartYRef.current = e.touches[0].clientY
+      touchStartTimeRef.current = Date.now()
+    }
+  }
+
+  const handleTouchEnd = (e) => {
+    if (!selectedChapter || !e.changedTouches || e.changedTouches.length !== 1) return
+    const deltaX = e.changedTouches[0].clientX - touchStartXRef.current
+    const deltaY = e.changedTouches[0].clientY - touchStartYRef.current
+    const deltaTime = Date.now() - touchStartTimeRef.current
+
+    // Detect horizontal swipe (> 65px) and predominantly horizontal
+    if (Math.abs(deltaX) > 65 && Math.abs(deltaX) > Math.abs(deltaY) * 1.3 && deltaTime < 600) {
+      if (deltaX < 0) {
+        // Swiped Left -> Advance to next chapter
+        handleNextChapter()
+      } else {
+        // Swiped Right -> Return to previous chapter
+        handlePrevChapter()
+      }
+    }
+  }
+
   // Bookmark toggle & save handler
   const isCurrentBookmarked = bookmarks.some(
     bm => bm.bookId === selectedBook?.id && bm.chapterId === selectedChapter?.id
@@ -1060,7 +1106,9 @@ export default function Home() {
       {isReading && <ScrollProgressBar content={selectedChapter.content} />}
 
       {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-[80] bg-bg/85 backdrop-blur-md border-b border-white/5 pt-[env(safe-area-inset-top,0px)]">
+      <nav className={`fixed top-0 left-0 right-0 z-[80] bg-bg/85 backdrop-blur-md border-b border-white/5 pt-[env(safe-area-inset-top,0px)] transition-all duration-500 ${
+        zenMode ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
+      }`}>
         <div className="max-w-6xl mx-auto px-4 py-3 sm:px-6 sm:py-4 flex items-center justify-between">
           <button 
             onClick={() => {
@@ -1680,7 +1728,13 @@ export default function Home() {
 
       {/* View 5: Reading View (Chapter Mode) */}
       {page === "book" && selectedBook && selectedChapter && (
-        <section className="pt-20 sm:pt-36 pb-36 sm:pb-48 px-3.5 sm:px-6 fade-in">
+        <section 
+          className={`pt-20 sm:pt-36 pb-36 sm:pb-48 px-3.5 sm:px-6 fade-in transition-all duration-500 ${
+            zenMode ? 'pt-8 sm:pt-14' : ''
+          }`}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
           <div className="book-container">
             <header className="mb-12 sm:mb-20 text-center">
               <div className="text-[10px] tracking-[0.3em] text-secondary mb-3 uppercase flex items-center justify-center gap-2">
@@ -1850,6 +1904,10 @@ export default function Home() {
           setFontFamily={setReaderFontFamily}
           lineHeight={readerLineHeight}
           setLineHeight={setReaderLineHeight}
+          zenMode={zenMode}
+          setZenMode={setZenMode}
+          onPrevChapter={handlePrevChapter}
+          onNextChapter={handleNextChapter}
           onCopyQuote={() => {
             setBookmarkToast("Quote copied to clipboard")
             setTimeout(() => setBookmarkToast(""), 3000)

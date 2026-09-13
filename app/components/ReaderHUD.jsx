@@ -98,7 +98,11 @@ export default function ReaderHUD({
   lineHeight,
   setLineHeight,
   onCopyQuote,
-  onShare
+  onShare,
+  zenMode = false,
+  setZenMode,
+  onPrevChapter,
+  onNextChapter
 }) {
   const [scrollPercent, setScrollPercent] = useState(0)
   const [timeLeftMinutes, setTimeLeftMinutes] = useState(1)
@@ -380,6 +384,127 @@ export default function ReaderHUD({
       audioPlayerRef.current.playbackRate = nextRate
     }
   }
+
+  // ── Keyboard Shortcuts (Z for Zen Mode, Escape to exit) ─────────────────
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (['INPUT', 'TEXTAREA'].includes(e.target?.tagName)) return
+
+      if (e.key === 'z' || e.key === 'Z') {
+        if (setZenMode) setZenMode(prev => !prev)
+      } else if (e.key === 'Escape') {
+        if (settingsOpen) setSettingsOpen(false)
+        if (zenMode && setZenMode) setZenMode(false)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [setZenMode, zenMode, settingsOpen])
+
+  // ── MediaSession Native Lock-Screen & Headphone Controls ──────────────────
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('mediaSession' in navigator)) return
+
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: chapterTitle || 'Chapter',
+        artist: author || 'Tanvir Khan',
+        album: bookTitle || 'ABSCONDED',
+        artwork: [
+          { src: '/icon.png', sizes: '192x192', type: 'image/png' },
+          { src: '/author.png', sizes: '512x512', type: 'image/png' },
+          { src: '/logo.jpg', sizes: '128x128', type: 'image/jpeg' }
+        ]
+      })
+    } catch (e) {
+      console.warn('[MediaSession] Metadata init notice:', e)
+    }
+
+    const actionHandlers = [
+      ['play', () => {
+        if (speechState === 'paused') {
+          handleResumeNarration()
+        } else if (speechState === 'idle') {
+          handleStartNarration()
+        }
+      }],
+      ['pause', () => {
+        if (speechState === 'playing') {
+          handlePauseNarration()
+        }
+      }],
+      ['stop', () => {
+        handleStopNarration()
+      }],
+      ['previoustrack', () => {
+        if (currentChunkRef.current > 0) {
+          startPlayingChunk(Math.max(0, currentChunkRef.current - 1))
+        } else if (onPrevChapter) {
+          onPrevChapter()
+        }
+      }],
+      ['nexttrack', () => {
+        if (currentChunkRef.current + 1 < chunkQueueRef.current.length) {
+          startPlayingChunk(currentChunkRef.current + 1)
+        } else if (onNextChapter) {
+          onNextChapter()
+        }
+      }],
+      ['seekbackward', (details) => {
+        const skipSecs = details?.seekOffset || 10
+        if (audioPlayerRef.current) {
+          audioPlayerRef.current.currentTime = Math.max(0, audioPlayerRef.current.currentTime - skipSecs)
+        }
+      }],
+      ['seekforward', (details) => {
+        const skipSecs = details?.seekOffset || 10
+        if (audioPlayerRef.current) {
+          audioPlayerRef.current.currentTime = Math.min(audioPlayerRef.current.duration || 0, audioPlayerRef.current.currentTime + skipSecs)
+        }
+      }]
+    ]
+
+    actionHandlers.forEach(([action, handler]) => {
+      try {
+        navigator.mediaSession.setActionHandler(action, handler)
+      } catch (e) {}
+    })
+
+    return () => {
+      actionHandlers.forEach(([action]) => {
+        try {
+          navigator.mediaSession.setActionHandler(action, null)
+        } catch (e) {}
+      })
+    }
+  }, [
+    bookTitle,
+    chapterTitle,
+    author,
+    speechState,
+    onPrevChapter,
+    onNextChapter,
+    handleResumeNarration,
+    handleStartNarration,
+    handlePauseNarration,
+    handleStopNarration,
+    startPlayingChunk
+  ])
+
+  // Sync playback state to MediaSession
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('mediaSession' in navigator)) return
+    try {
+      if (speechState === 'playing') {
+        navigator.mediaSession.playbackState = 'playing'
+      } else if (speechState === 'paused') {
+        navigator.mediaSession.playbackState = 'paused'
+      } else {
+        navigator.mediaSession.playbackState = 'none'
+      }
+    } catch (e) {}
+  }, [speechState])
 
   // 3. Web Audio Ambient Sound Generator
   const stopAmbient = useCallback(() => {
@@ -865,13 +990,33 @@ export default function ReaderHUD({
         </div>
       )}
 
+      {/* ── Zen Mode Minimalist Floating Pill (Distraction-Free Reading) ── */}
+      {zenMode && (
+        <aside
+          aria-label="Zen Mode Active"
+          style={{
+            bottom: 'calc(max(0.75rem, env(safe-area-inset-bottom, 0px)) + 0.5rem)'
+          }}
+          className="fixed left-1/2 -translate-x-1/2 z-[60] flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0a0a0a]/90 border border-white/15 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.9)] opacity-40 hover:opacity-100 transition-all duration-300 cursor-pointer select-none group"
+          onClick={() => setZenMode && setZenMode(false)}
+          title="Zen Immersion Mode is active (Click or press Z to restore full controls)"
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="text-[8px] sm:text-[9px] font-mono tracking-[0.2em] uppercase text-white/90 group-hover:text-white">
+            ZEN MODE <span className="text-secondary/60 ml-1.5 font-light">· ESC / Z TO EXIT</span>
+          </span>
+        </aside>
+      )}
+
       {/* ── Fixed Floating HUD Pill (Optimized for iPhone, iPad & Desktop) ── */}
       <nav 
         aria-label="Reader Controls"
         style={{
           bottom: 'calc(max(0.75rem, env(safe-area-inset-bottom, 0px)) + 0.5rem)'
         }}
-        className="fixed left-1/2 -translate-x-1/2 z-[60] flex items-center gap-1 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#0a0a0a]/92 border border-white/15 shadow-[0_8px_32px_rgba(0,0,0,0.85)] backdrop-blur-xl select-none max-w-[calc(100vw-1.25rem)] sm:max-w-2xl overflow-x-auto scrollbar-none touch-manipulation"
+        className={`fixed left-1/2 -translate-x-1/2 z-[60] flex items-center gap-1 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#0a0a0a]/92 border border-white/15 shadow-[0_8px_32px_rgba(0,0,0,0.85)] backdrop-blur-xl select-none max-w-[calc(100vw-1.25rem)] sm:max-w-2xl overflow-x-auto scrollbar-none touch-manipulation transition-all duration-500 ${
+          zenMode ? 'opacity-0 pointer-events-none scale-95 translate-y-4' : 'opacity-100 scale-100 translate-y-0'
+        }`}
       >
         {/* Dynamic Time Remaining */}
         <div 
@@ -1008,6 +1153,22 @@ export default function ReaderHUD({
             </>
           )}
         </div>
+
+        {/* Zen Immersion Quick Toggle */}
+        {setZenMode && (
+          <button
+            onClick={() => setZenMode(!zenMode)}
+            className={`px-2 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all border shrink-0 min-h-[30px] ${
+              zenMode
+                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-semibold'
+                : 'border-transparent text-secondary hover:text-white hover:bg-white/5'
+            }`}
+            title="Toggle Zen Distraction-Free Immersion Mode (Shortcut: Z)"
+          >
+            <span className="sm:hidden">ZEN</span>
+            <span className="hidden sm:inline">ZEN</span>
+          </button>
+        )}
 
         {/* Bionic Mode Quick Toggle */}
         <button
