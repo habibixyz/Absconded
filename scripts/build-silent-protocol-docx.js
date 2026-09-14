@@ -259,7 +259,7 @@ const doc = new Document({
 });
 
 Packer.toBuffer(doc).then(buf => {
-  const outDir = path.join(__dirname, '..', 'manuscript-silent-protocol');
+  const outDir = path.join(__dirname, '..', 'manuscripts', 'manuscript-silent-protocol');
   const outFile = path.join(outDir, 'Silent Protocol - A Meridian House Thriller.docx');
   fs.writeFileSync(outFile, buf);
 

@@ -21,7 +21,7 @@ async function createCoverPDF() {
   const pdfBytesSingle = await docSingle.save();
   const singlePdfPath = path.join(__dirname, '..', 'public', 'silent-protocol-cover.pdf');
   fs.writeFileSync(singlePdfPath, pdfBytesSingle);
-  fs.writeFileSync(path.join(__dirname, '..', 'manuscript-silent-protocol', 'silent-protocol-cover.pdf'), pdfBytesSingle);
+  fs.writeFileSync(path.join(__dirname, '..', 'manuscripts', 'manuscript-silent-protocol', 'silent-protocol-cover.pdf'), pdfBytesSingle);
 
   // 2. Create Full Paperback Wrap PDF (Back + Spine + Front + 0.125" Bleed)
   // Dimensions for standard 6x9 trade paperback (~100-150 pages):
@@ -119,7 +119,7 @@ async function createCoverPDF() {
   const pdfBytesWrap = await docWrap.save();
   const wrapPdfPath = path.join(__dirname, '..', 'public', 'silent-protocol-paperback-cover-wrap.pdf');
   fs.writeFileSync(wrapPdfPath, pdfBytesWrap);
-  fs.writeFileSync(path.join(__dirname, '..', 'manuscript-silent-protocol', 'silent-protocol-paperback-cover-wrap.pdf'), pdfBytesWrap);
+  fs.writeFileSync(path.join(__dirname, '..', 'manuscripts', 'manuscript-silent-protocol', 'silent-protocol-paperback-cover-wrap.pdf'), pdfBytesWrap);
 
   console.log("Successfully created:");
   console.log("1. Standalone Cover PDF:", singlePdfPath);

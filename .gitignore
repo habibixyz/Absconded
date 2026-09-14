@@ -48,6 +48,7 @@ Thumbs.db
 
 # Dynamic App Analytics & View Counters
 public/views.json
+.data/
 
 # Mobile Signing Keys & Sensitive Certificates
 *.keystore

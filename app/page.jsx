@@ -7,6 +7,7 @@ import BookmarksDrawer from './components/BookmarksDrawer'
 import HighlightsDrawer from './components/HighlightsDrawer'
 import ReaderHUD from './components/ReaderHUD'
 
+
 // Timeline Signals Log for the Developer Signals Feed
 const timelineSignals = [
   {
@@ -367,6 +368,7 @@ export default function Home() {
   const [activeHighlightNoteModal, setActiveHighlightNoteModal] = useState(null)
   const [editingHighlightDraft, setEditingHighlightDraft] = useState('')
 
+
   // Oracle Universal Multi-Book Search Filter
   const [oracleBookFilter, setOracleBookFilter] = useState('all')
 
@@ -483,6 +485,7 @@ export default function Home() {
       document.title = `The Universal Reader | Read Any Book - The Signal Collection`
     } else if (page === "oracle") {
       document.title = `The Oracle | The Signal Collection`
+
     } else if (page === "signals") {
       document.title = `Signals Feed | The Signal Collection`
     } else if (page === "about") {
@@ -1486,6 +1489,7 @@ export default function Home() {
                 { label: "Shelf", value: "library" },
                 { label: "Universal Reader", value: "transcoder" },
                 { label: "Oracle", value: "oracle" },
+
                 { label: "Signals Feed", value: "signals" },
                 { label: "About", value: "about" },
                 { label: "Storehouse", value: "store" }
@@ -2190,6 +2194,7 @@ export default function Home() {
           onAddHighlight={handleAddHighlight}
           onOpenHighlights={() => setHighlightsOpen(true)}
           highlightsCount={highlights.filter(h => h.bookId === selectedBook.id).length}
+
           onCopyQuote={() => {
             setBookmarkToast("Quote copied to clipboard")
             setTimeout(() => setBookmarkToast(""), 3000)
@@ -2441,6 +2446,8 @@ export default function Home() {
           )}
         </section>
       )}
+
+
 
       {/* View 6: About & FAQ */}
       {page === "about" && (
@@ -3062,6 +3069,8 @@ export default function Home() {
           </div>
         </div>
       )}
+
+
 
 
       {/* Global Floating Scroll To Top Button */}

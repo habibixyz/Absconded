@@ -4,7 +4,8 @@ import path from 'path';
 
 export const dynamic = 'force-dynamic';
 
-const localDbPath = path.join(process.cwd(), 'public', 'views.json');
+const dataDir = path.join(process.cwd(), '.data');
+const localDbPath = path.join(dataDir, 'views.json');
 
 // Helper to hash IP + User Agent natively using Web Crypto API
 async function getReaderHash(request) {
@@ -67,6 +68,9 @@ function readLocalDb() {
 
 function writeLocalDb(data) {
   try {
+    if (!fs.existsSync(dataDir)) {
+      fs.mkdirSync(dataDir, { recursive: true });
+    }
     fs.writeFileSync(localDbPath, JSON.stringify(data, null, 2), 'utf-8');
   } catch (e) {
     console.error("Error writing local views db:", e);

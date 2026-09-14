@@ -105,7 +105,8 @@ export default function ReaderHUD({
   onNextChapter,
   onAddHighlight,
   onOpenHighlights,
-  highlightsCount = 0
+  highlightsCount = 0,
+
 }) {
   const [scrollPercent, setScrollPercent] = useState(0)
   const [timeLeftMinutes, setTimeLeftMinutes] = useState(1)
@@ -1364,6 +1365,8 @@ export default function ReaderHUD({
             <span>NOTES{highlightsCount > 0 ? ` (${highlightsCount})` : ''}</span>
           </button>
         )}
+
+
 
         {/* Typography / Settings (Aa) */}
         <button

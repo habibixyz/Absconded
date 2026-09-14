@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@300;400;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Space+Grotesk:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@300;400;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -335,32 +335,231 @@ body {
   color: rgb(14, 165, 233);
 }
 
-/* Animations */
+/* ── Premium Typography Upgrade ── */
+body {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+}
+
+.serif {
+  font-family: 'Playfair Display', 'Lora', serif !important;
+}
+
+.font-serif {
+  font-family: 'Playfair Display', 'Lora', serif !important;
+}
+
+/* Enhanced drop-cap with Playfair Display */
+.drop-cap::first-letter {
+  font-family: 'Playfair Display', serif;
+  font-size: 4.5rem;
+  font-weight: 600;
+  font-style: italic;
+  line-height: 0.8;
+  color: var(--accent);
+  opacity: 0.9;
+}
+
+/* ── Premium Ambient Background ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255,255,255,0.022) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 30% at 80% 90%, rgba(255,255,255,0.008) 0%, transparent 50%);
+}
+
+[data-theme="terminal"] body::before {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0,255,136,0.04) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 30% at 80% 90%, rgba(0,255,136,0.02) 0%, transparent 50%);
+}
+
+/* ── Premium Scrollbar ── */
+::-webkit-scrollbar {
+  width: 3px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* ── Enhanced Animations ── */
 .fade-in {
-  animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes fadeIn {
-  0% { opacity: 0; transform: translateY(8px); }
+  0% { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 4px;
+.fade-up {
+  animation: fadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-::-webkit-scrollbar-track {
-  background: var(--bg);
+@keyframes fadeUp {
+  0% { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-::-webkit-scrollbar-thumb {
-  background: var(--border);
+/* Stagger children fade-in */
+.stagger-children > * {
+  opacity: 0;
+  animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.stagger-children > *:nth-child(1) { animation-delay: 0.05s; }
+.stagger-children > *:nth-child(2) { animation-delay: 0.1s; }
+.stagger-children > *:nth-child(3) { animation-delay: 0.15s; }
+.stagger-children > *:nth-child(4) { animation-delay: 0.2s; }
+.stagger-children > *:nth-child(5) { animation-delay: 0.25s; }
+.stagger-children > *:nth-child(6) { animation-delay: 0.3s; }
+
+/* ── Shimmer Loading Effect ── */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: var(--secondary);
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255,255,255,0.03) 0%,
+    rgba(255,255,255,0.08) 50%,
+    rgba(255,255,255,0.03) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.8s ease-in-out infinite;
 }
+
+/* ── Premium Chapter Card ── */
+.chapter-card {
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  padding: 2rem 0;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+}
+
+.chapter-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--accent);
+  transform: scaleY(0);
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transform-origin: bottom;
+}
+
+.chapter-card:hover {
+  border-bottom-color: rgba(255,255,255,0.12);
+  padding-left: 1.25rem;
+}
+
+.chapter-card:hover::before {
+  transform: scaleY(1);
+}
+
+/* ── Premium Pull Quote ── */
+.pull-quote {
+  font-family: 'Playfair Display', 'Lora', serif;
+  font-size: 1.45rem;
+  line-height: 1.7;
+  font-style: italic;
+  color: hsla(0, 0%, 100%, 0.82);
+  border-left: 1px solid hsla(0, 0%, 100%, 0.12);
+  padding: 3rem 2.5rem;
+  margin: 4rem 0;
+  background: linear-gradient(135deg, hsla(0, 0%, 100%, 0.02), transparent);
+  border-radius: 0 8px 8px 0;
+  position: relative;
+}
+
+.pull-quote::before {
+  content: '"';
+  position: absolute;
+  top: -0.5rem;
+  left: 1.5rem;
+  font-size: 5rem;
+  line-height: 1;
+  opacity: 0.07;
+  font-family: 'Playfair Display', serif;
+}
+
+/* ── Premium Book Heading ── */
+.book-heading {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-top: 3.5rem;
+  margin-bottom: 1.25rem;
+  letter-spacing: -0.02em;
+  opacity: 0.92;
+}
+
+/* ── Nav Link Enhancement ── */
+.nav-link {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--secondary);
+  transition: color 0.25s ease, letter-spacing 0.25s ease;
+}
+
+.nav-link:hover {
+  color: var(--accent);
+  letter-spacing: 0.18em;
+}
+
+/* ── Glow Pulse for Live Indicators ── */
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 4px rgba(255,255,255,0.2), 0 0 8px rgba(255,255,255,0.05); }
+  50% { box-shadow: 0 0 8px rgba(255,255,255,0.35), 0 0 20px rgba(255,255,255,0.08); }
+}
+
+[data-theme="terminal"] .glow-pulse {
+  animation: glow-pulse-green 2s ease-in-out infinite;
+}
+
+@keyframes glow-pulse-green {
+  0%, 100% { box-shadow: 0 0 4px rgba(0,255,136,0.3), 0 0 12px rgba(0,255,136,0.08); }
+  50% { box-shadow: 0 0 10px rgba(0,255,136,0.5), 0 0 24px rgba(0,255,136,0.15); }
+}
+
+/* ── Premium glass card surface ── */
+.glass-card {
+  background: rgba(255,255,255,0.022);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 12px;
+}
+
+[data-theme="light"] .glass-card {
+  background: rgba(0,0,0,0.025);
+  border-color: rgba(0,0,0,0.07);
+}
+
+/* ── Enhanced book-text readability ── */
+.book-text {
+  font-size: 1.125rem;
+  line-height: 1.85;
+  letter-spacing: -0.008em;
+  word-spacing: 0.02em;
+}
+
 
 /* Selection */
 ::selection {
