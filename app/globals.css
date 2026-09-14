@@ -425,3 +425,63 @@ body {
   -webkit-touch-callout: default !important;
 }
 
+/* ── Multi-Color Reader Highlights & Margin Notes ── */
+.hl-amber {
+  background-color: rgba(245, 158, 11, 0.18);
+  border-bottom: 2px solid rgba(245, 158, 11, 0.7);
+  border-radius: 2px;
+  padding: 1px 2px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.hl-amber:hover {
+  background-color: rgba(245, 158, 11, 0.3);
+}
+
+.hl-emerald {
+  background-color: rgba(16, 185, 129, 0.18);
+  border-bottom: 2px solid rgba(16, 185, 129, 0.7);
+  border-radius: 2px;
+  padding: 1px 2px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.hl-emerald:hover {
+  background-color: rgba(16, 185, 129, 0.3);
+}
+
+.hl-cyan {
+  background-color: rgba(6, 182, 212, 0.18);
+  border-bottom: 2px solid rgba(6, 182, 212, 0.7);
+  border-radius: 2px;
+  padding: 1px 2px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.hl-cyan:hover {
+  background-color: rgba(6, 182, 212, 0.3);
+}
+
+.hl-rose {
+  background-color: rgba(244, 63, 94, 0.18);
+  border-bottom: 2px solid rgba(244, 63, 94, 0.7);
+  border-radius: 2px;
+  padding: 1px 2px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.hl-rose:hover {
+  background-color: rgba(244, 63, 94, 0.3);
+}
+
+/* Note badge on highlight */
+.hl-has-note::after {
+  content: " ✎";
+  font-size: 0.75em;
+  opacity: 0.75;
+  color: currentColor;
+  vertical-align: super;
+  margin-left: 2px;
+}
+
+

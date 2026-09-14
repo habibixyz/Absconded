@@ -102,11 +102,19 @@ export default function ReaderHUD({
   zenMode = false,
   setZenMode,
   onPrevChapter,
-  onNextChapter
+  onNextChapter,
+  onAddHighlight,
+  onOpenHighlights,
+  highlightsCount = 0
 }) {
   const [scrollPercent, setScrollPercent] = useState(0)
   const [timeLeftMinutes, setTimeLeftMinutes] = useState(1)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  
+  // Note Creation Modal State (from selection)
+  const [notePromptModal, setNotePromptModal] = useState(false)
+  const [notePromptText, setNotePromptText] = useState('')
+  const [pendingHighlight, setPendingHighlight] = useState(null)
   
   // Audio narration — Brian voice (StreamElements/Amazon Polly, works on all devices)
   const [speechState, setSpeechState] = useState('idle') // 'idle'|'loading'|'playing'|'paused'
@@ -707,12 +715,74 @@ export default function ReaderHUD({
             left: `${selectionPos.left}px`,
             zIndex: 80
           }}
-          className="flex items-center gap-1 bg-[#0a0a0a]/95 border border-white/20 rounded-full px-2.5 py-1 shadow-2xl backdrop-blur-md animate-fade-in"
+          className="flex items-center gap-1.5 bg-[#0a0a0a]/95 border border-white/20 rounded-full px-3 py-1.5 shadow-2xl backdrop-blur-md animate-fade-in flex-wrap max-w-[95vw]"
         >
+          {/* Highlight Color Dots */}
+          <div className="flex items-center gap-1.5 pr-1 border-r border-white/10">
+            <button
+              onClick={() => {
+                if (onAddHighlight) onAddHighlight({ text: selectedText, color: 'amber' })
+                setSelectedText('')
+                setSelectionPos(null)
+              }}
+              className="w-4 h-4 rounded-full bg-amber-400 hover:scale-125 transition-transform shadow-[0_0_8px_rgba(251,191,36,0.5)]"
+              title="Highlight Amber (Wisdom)"
+              aria-label="Highlight Amber"
+            />
+            <button
+              onClick={() => {
+                if (onAddHighlight) onAddHighlight({ text: selectedText, color: 'emerald' })
+                setSelectedText('')
+                setSelectionPos(null)
+              }}
+              className="w-4 h-4 rounded-full bg-emerald-400 hover:scale-125 transition-transform shadow-[0_0_8px_rgba(52,211,153,0.5)]"
+              title="Highlight Emerald (Insight)"
+              aria-label="Highlight Emerald"
+            />
+            <button
+              onClick={() => {
+                if (onAddHighlight) onAddHighlight({ text: selectedText, color: 'cyan' })
+                setSelectedText('')
+                setSelectionPos(null)
+              }}
+              className="w-4 h-4 rounded-full bg-cyan-400 hover:scale-125 transition-transform shadow-[0_0_8px_rgba(34,211,238,0.5)]"
+              title="Highlight Cyan (Concept)"
+              aria-label="Highlight Cyan"
+            />
+            <button
+              onClick={() => {
+                if (onAddHighlight) onAddHighlight({ text: selectedText, color: 'rose' })
+                setSelectedText('')
+                setSelectionPos(null)
+              }}
+              className="w-4 h-4 rounded-full bg-rose-400 hover:scale-125 transition-transform shadow-[0_0_8px_rgba(251,113,133,0.5)]"
+              title="Highlight Rose (Quote)"
+              aria-label="Highlight Rose"
+            />
+          </div>
+
+          {/* Add Margin Note Button */}
+          <button
+            onClick={() => {
+              setPendingHighlight({ text: selectedText, color: 'amber' })
+              setNotePromptText('')
+              setNotePromptModal(true)
+              setSelectedText('')
+              setSelectionPos(null)
+            }}
+            className="px-2 py-1 text-[9px] font-mono uppercase tracking-[0.15em] text-white hover:text-amber-400 hover:bg-white/10 rounded-full transition-colors flex items-center gap-1"
+            title="Highlight & Add Margin Note"
+          >
+            <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+            </svg>
+            <span>+ Note</span>
+          </button>
+
           {selectedText.split(/\s+/).length <= 3 && (
             <button
               onClick={handleLookupDictionary}
-              className="px-2.5 py-1 text-[9px] font-mono uppercase tracking-[0.2em] text-white hover:text-emerald-400 hover:bg-white/10 rounded-full transition-colors flex items-center gap-1.5"
+              className="px-2 py-1 text-[9px] font-mono uppercase tracking-[0.15em] text-white hover:text-emerald-400 hover:bg-white/10 rounded-full transition-colors flex items-center gap-1"
             >
               <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
@@ -723,7 +793,7 @@ export default function ReaderHUD({
 
           <button
             onClick={handleCopyQuote}
-            className="px-2.5 py-1 text-[9px] font-mono uppercase tracking-[0.2em] text-white hover:text-amber-400 hover:bg-white/10 rounded-full transition-colors flex items-center gap-1.5"
+            className="px-2 py-1 text-[9px] font-mono uppercase tracking-[0.15em] text-white hover:text-amber-400 hover:bg-white/10 rounded-full transition-colors flex items-center gap-1"
           >
             <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
@@ -733,7 +803,7 @@ export default function ReaderHUD({
 
           <button
             onClick={handleShareQuote}
-            className="px-2.5 py-1 text-[9px] font-mono uppercase tracking-[0.2em] text-white hover:text-cyan-400 hover:bg-white/10 rounded-full transition-colors flex items-center gap-1.5"
+            className="px-2 py-1 text-[9px] font-mono uppercase tracking-[0.15em] text-white hover:text-cyan-400 hover:bg-white/10 rounded-full transition-colors flex items-center gap-1"
             title="Share Quote"
           >
             <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -741,6 +811,100 @@ export default function ReaderHUD({
             </svg>
             <span>Share</span>
           </button>
+        </div>
+      )}
+
+      {/* ── Margin Note Creation Modal ── */}
+      {notePromptModal && pendingHighlight && (
+        <div
+          onClick={() => {
+            setNotePromptModal(false)
+            setPendingHighlight(null)
+          }}
+          className="fixed inset-0 z-[92] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-[#0a0a0a] border border-white/20 rounded-xl p-5 shadow-2xl space-y-3 text-left"
+          >
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-amber-400 flex items-center gap-1.5 font-semibold">
+                <span className="w-2 h-2 rounded-full bg-amber-400" />
+                Add Margin Note
+              </span>
+              <button
+                onClick={() => {
+                  setNotePromptModal(false)
+                  setPendingHighlight(null)
+                }}
+                className="text-secondary hover:text-white text-xs"
+              >
+                ✕
+              </button>
+            </div>
+
+            <blockquote className="text-xs font-serif italic text-white/80 border-l-2 border-amber-400/60 pl-3 py-1 line-clamp-3 bg-white/[0.02] rounded-r">
+              "{pendingHighlight.text}"
+            </blockquote>
+
+            {/* Choose Highlight Color */}
+            <div className="flex items-center gap-2 pt-1">
+              <span className="text-[9px] font-mono uppercase tracking-widest text-secondary">Color:</span>
+              {[
+                { key: 'amber', bg: 'bg-amber-400' },
+                { key: 'emerald', bg: 'bg-emerald-400' },
+                { key: 'cyan', bg: 'bg-cyan-400' },
+                { key: 'rose', bg: 'bg-rose-400' }
+              ].map(c => (
+                <button
+                  key={c.key}
+                  type="button"
+                  onClick={() => setPendingHighlight(prev => ({ ...prev, color: c.key }))}
+                  className={`w-4 h-4 rounded-full ${c.bg} transition-transform ${
+                    pendingHighlight.color === c.key ? 'scale-125 ring-2 ring-white' : 'opacity-60 hover:opacity-100'
+                  }`}
+                />
+              ))}
+            </div>
+
+            <textarea
+              value={notePromptText}
+              onChange={(e) => setNotePromptText(e.target.value)}
+              placeholder="Record your reflection or marginalia..."
+              rows={3}
+              className="w-full bg-black/60 border border-white/15 rounded-lg p-3 text-xs text-white placeholder-secondary/50 focus:outline-none focus:border-amber-400/60 resize-none font-sans"
+              autoFocus
+            />
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                onClick={() => {
+                  if (onAddHighlight) onAddHighlight({ text: pendingHighlight.text, color: pendingHighlight.color })
+                  setNotePromptModal(false)
+                  setPendingHighlight(null)
+                }}
+                className="px-3 py-1.5 text-[9px] font-mono uppercase tracking-widest text-secondary hover:text-white"
+              >
+                Skip Note
+              </button>
+              <button
+                onClick={() => {
+                  if (onAddHighlight) {
+                    onAddHighlight({
+                      text: pendingHighlight.text,
+                      color: pendingHighlight.color,
+                      note: notePromptText.trim()
+                    })
+                  }
+                  setNotePromptModal(false)
+                  setPendingHighlight(null)
+                }}
+                className="px-4 py-1.5 text-[9px] font-mono uppercase tracking-widest text-black bg-amber-400 hover:bg-amber-300 rounded font-semibold transition-colors"
+              >
+                Save Highlight
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -1014,21 +1178,21 @@ export default function ReaderHUD({
         style={{
           bottom: 'calc(max(0.75rem, env(safe-area-inset-bottom, 0px)) + 0.5rem)'
         }}
-        className={`fixed left-1/2 -translate-x-1/2 z-[60] flex items-center gap-1 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#0a0a0a]/92 border border-white/15 shadow-[0_8px_32px_rgba(0,0,0,0.85)] backdrop-blur-xl select-none max-w-[calc(100vw-1.25rem)] sm:max-w-2xl overflow-x-auto scrollbar-none touch-manipulation transition-all duration-500 ${
+        className={`fixed left-1/2 -translate-x-1/2 z-[60] flex items-center gap-1 sm:gap-2 px-3.5 sm:px-5 py-1.5 rounded-full bg-[#0a0a0a]/95 border border-white/20 shadow-[0_12px_40px_rgba(0,0,0,0.95)] backdrop-blur-2xl select-none max-w-[calc(100vw-1.5rem)] w-auto overflow-x-auto scrollbar-none touch-manipulation whitespace-nowrap transition-all duration-500 ${
           zenMode ? 'opacity-0 pointer-events-none scale-95 translate-y-4' : 'opacity-100 scale-100 translate-y-0'
         }`}
       >
         {/* Dynamic Time Remaining */}
         <div 
-          className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1 text-[8px] sm:text-[9px] font-mono tracking-[0.15em] sm:tracking-[0.2em] text-secondary/80 uppercase border-r border-white/10 shrink-0"
+          className="flex items-center gap-1.5 px-2 py-1 text-[8px] sm:text-[9px] font-mono tracking-[0.15em] sm:tracking-[0.2em] text-secondary/80 uppercase border-r border-white/10 shrink-0"
           title={`Chapter scroll progress: ${scrollPercent}%`}
         >
           <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
           <span>
             {timeLeftMinutes > 0 ? (
               <>
-                <span className="sm:hidden">{timeLeftMinutes}m</span>
-                <span className="hidden sm:inline">{timeLeftMinutes} MIN LEFT</span>
+                <span className="md:hidden">{timeLeftMinutes}m</span>
+                <span className="hidden md:inline">{timeLeftMinutes} MIN LEFT</span>
               </>
             ) : (
               'END'
@@ -1040,14 +1204,14 @@ export default function ReaderHUD({
         <audio ref={audioPlayerRef} preload="none" style={{ display: 'none' }} />
 
         {/* Text-to-Speech Narration */}
-        <div className="flex items-center gap-1 border-r border-white/10 pr-1 sm:pr-2 shrink-0">
+        <div className="flex items-center gap-1 border-r border-white/10 pr-1 shrink-0">
           {(speechState === 'idle') && (
             <button
               onClick={handleStartNarration}
-              className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all border border-transparent text-secondary hover:text-white hover:bg-white/5 min-h-[30px]"
+              className="flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all border border-transparent text-secondary hover:text-white hover:bg-white/5 min-h-[30px]"
               title="Listen to chapter narration — Brian voice"
             >
-              <svg className="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
@@ -1056,7 +1220,7 @@ export default function ReaderHUD({
           )}
 
           {(speechState === 'loading') && (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 min-h-[30px]">
+            <div className="flex items-center gap-1.5 px-2 py-1 min-h-[30px]">
               <svg className="w-3 h-3 text-emerald-400 animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -1115,7 +1279,7 @@ export default function ReaderHUD({
         </div>
 
         {/* Ambient Noise (Focus) */}
-        <div className="flex items-center gap-1 border-r border-white/10 pr-1 sm:pr-2 shrink-0">
+        <div className="flex items-center gap-1 border-r border-white/10 pr-1 shrink-0">
           {ambientType !== 'off' ? (
             <div className="flex items-center gap-1 sm:gap-1.5">
               <span className="text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] text-blue-400 font-semibold flex items-center gap-1">
@@ -1134,7 +1298,7 @@ export default function ReaderHUD({
             <>
               <button
                 onClick={() => startAmbient('rain')}
-                className="flex items-center gap-1 px-2 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] text-secondary hover:text-white hover:bg-white/5 transition-all min-h-[30px]"
+                className="flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] text-secondary hover:text-white hover:bg-white/5 transition-all min-h-[30px]"
                 title="Play Ambient Rain"
               >
                 <svg className="w-2.5 h-2.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1145,7 +1309,7 @@ export default function ReaderHUD({
 
               <button
                 onClick={() => startAmbient('deep')}
-                className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] text-secondary hover:text-white hover:bg-white/5 transition-all min-h-[30px]"
+                className="hidden xl:flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] text-secondary hover:text-white hover:bg-white/5 transition-all min-h-[30px]"
                 title="Play Deep Focus Hum"
               >
                 <span>HUM</span>
@@ -1158,36 +1322,53 @@ export default function ReaderHUD({
         {setZenMode && (
           <button
             onClick={() => setZenMode(!zenMode)}
-            className={`px-2 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all border shrink-0 min-h-[30px] ${
+            className={`px-2 sm:px-2.5 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all border shrink-0 min-h-[30px] ${
               zenMode
                 ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-semibold'
                 : 'border-transparent text-secondary hover:text-white hover:bg-white/5'
             }`}
             title="Toggle Zen Distraction-Free Immersion Mode (Shortcut: Z)"
           >
-            <span className="sm:hidden">ZEN</span>
-            <span className="hidden sm:inline">ZEN</span>
+            <span>ZEN</span>
           </button>
         )}
 
         {/* Bionic Mode Quick Toggle */}
         <button
           onClick={() => setBionic(!bionic)}
-          className={`px-2 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all border shrink-0 min-h-[30px] ${
+          className={`px-2 sm:px-2.5 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all border shrink-0 min-h-[30px] ${
             bionic
               ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-semibold'
               : 'border-transparent text-secondary hover:text-white hover:bg-white/5'
           }`}
           title="Toggle Bionic Reading Mode"
         >
-          <span className="sm:hidden">BIO</span>
-          <span className="hidden sm:inline">BIONIC</span>
+          <span className="md:hidden">BIO</span>
+          <span className="hidden md:inline">BIONIC</span>
         </button>
+
+        {/* Highlights & Notes Drawer Toggle */}
+        {onOpenHighlights && (
+          <button
+            onClick={onOpenHighlights}
+            className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all border shrink-0 min-h-[30px] ${
+              highlightsCount > 0
+                ? 'border-amber-500/40 bg-amber-500/15 text-amber-400 font-semibold shadow-[0_0_12px_rgba(245,158,11,0.15)]'
+                : 'border-transparent text-secondary hover:text-white hover:bg-white/5'
+            }`}
+            title={`View Highlights & Margin Notes (${highlightsCount})`}
+          >
+            <svg className="w-2.5 h-2.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+            </svg>
+            <span>NOTES{highlightsCount > 0 ? ` (${highlightsCount})` : ''}</span>
+          </button>
+        )}
 
         {/* Typography / Settings (Aa) */}
         <button
           onClick={() => setSettingsOpen(!settingsOpen)}
-          className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-serif font-bold uppercase transition-all border shrink-0 min-h-[30px] ${
+          className={`flex items-center justify-center px-2.5 sm:px-3 py-1 rounded-full text-[10px] font-serif font-bold uppercase transition-all border shrink-0 min-h-[30px] ${
             settingsOpen
               ? 'border-white/40 bg-white/10 text-white'
               : 'border-transparent text-secondary hover:text-white hover:bg-white/5'
@@ -1201,14 +1382,14 @@ export default function ReaderHUD({
         {onShare && (
           <button
             onClick={onShare}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all border border-transparent text-secondary hover:text-white hover:bg-white/5 shrink-0 min-h-[30px]"
+            className="flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all border border-transparent text-secondary hover:text-white hover:bg-white/5 shrink-0 min-h-[30px]"
             title="Share Chapter / Manuscript"
             aria-label="Share"
           >
             <svg className="w-2.5 h-2.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
             </svg>
-            <span className="hidden sm:inline">SHARE</span>
+            <span className="hidden xs:inline sm:inline">SHARE</span>
           </button>
         )}
       </nav>

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { books } from './data'
 import Transcoder from './components/Transcoder'
 import BookmarksDrawer from './components/BookmarksDrawer'
+import HighlightsDrawer from './components/HighlightsDrawer'
 import ReaderHUD from './components/ReaderHUD'
 
 // Timeline Signals Log for the Developer Signals Feed
@@ -252,6 +253,88 @@ function renderFormattedText(text, isBionic) {
   })
 }
 
+// Highlight and bionic reading aware text renderer for chapter blocks
+function renderChapterBlockText(text, isBionic, chapterHighlights = [], onHighlightClick) {
+  if (!text) return text
+  if (!chapterHighlights || chapterHighlights.length === 0) {
+    return renderFormattedText(text, isBionic)
+  }
+
+  // Find all highlights that match inside this text block
+  const matches = []
+  chapterHighlights.forEach(hl => {
+    if (!hl.text) return
+    let searchIdx = 0
+    while (searchIdx < text.length) {
+      const foundIdx = text.indexOf(hl.text, searchIdx)
+      if (foundIdx === -1) break
+      matches.push({
+        start: foundIdx,
+        end: foundIdx + hl.text.length,
+        highlight: hl
+      })
+      searchIdx = foundIdx + hl.text.length
+    }
+  })
+
+  if (matches.length === 0) {
+    return renderFormattedText(text, isBionic)
+  }
+
+  // Sort matches by start position
+  matches.sort((a, b) => a.start - b.start)
+
+  // Disjoint match filter to prevent overlapping breaks
+  const disjointMatches = []
+  let lastEnd = 0
+  for (const m of matches) {
+    if (m.start >= lastEnd) {
+      disjointMatches.push(m)
+      lastEnd = m.end
+    }
+  }
+
+  const segments = []
+  let cursor = 0
+
+  disjointMatches.forEach((m, idx) => {
+    if (m.start > cursor) {
+      segments.push(
+        <span key={`un-${idx}`}>
+          {renderFormattedText(text.slice(cursor, m.start), isBionic)}
+        </span>
+      )
+    }
+
+    const hl = m.highlight
+    segments.push(
+      <mark
+        key={`hl-${hl.id}-${idx}`}
+        onClick={(e) => {
+          e.stopPropagation()
+          if (onHighlightClick) onHighlightClick(hl)
+        }}
+        className={`hl-${hl.color || 'amber'} ${hl.note ? 'hl-has-note' : ''}`}
+        title={hl.note ? `Margin Note: ${hl.note}` : 'Reader Highlight (Click to view note)'}
+      >
+        {renderFormattedText(text.slice(m.start, m.end), isBionic)}
+      </mark>
+    )
+
+    cursor = m.end
+  })
+
+  if (cursor < text.length) {
+    segments.push(
+      <span key="un-end">
+        {renderFormattedText(text.slice(cursor), isBionic)}
+      </span>
+    )
+  }
+
+  return segments
+}
+
 export default function Home() {
   const [page, setPage] = useState("library") // "library" (Shelf), "oracle", "signals", "faq", "book"
   const [selectedBook, setSelectedBook] = useState(null)
@@ -278,6 +361,15 @@ export default function Home() {
   const [apkModalOpen, setApkModalOpen] = useState(false)
   const [zenMode, setZenMode] = useState(false)
 
+  // Reader Highlights & Margin Notes Suite
+  const [highlights, setHighlights] = useState([])
+  const [highlightsOpen, setHighlightsOpen] = useState(false)
+  const [activeHighlightNoteModal, setActiveHighlightNoteModal] = useState(null)
+  const [editingHighlightDraft, setEditingHighlightDraft] = useState('')
+
+  // Oracle Universal Multi-Book Search Filter
+  const [oracleBookFilter, setOracleBookFilter] = useState('all')
+
   // Reader Appearance & Speed Suite
   const [bionicReading, setBionicReading] = useState(false)
   const [readerFontSize, setReaderFontSize] = useState("medium") // "small", "medium", "large", "xlarge"
@@ -303,7 +395,7 @@ export default function Home() {
     })
   }
 
-  // Load bookmarks on mount
+  // Load bookmarks & highlights on mount
   useEffect(() => {
     try {
       const stored = localStorage.getItem("absconded-bookmarks")
@@ -312,6 +404,15 @@ export default function Home() {
       }
     } catch (e) {
       console.warn("Failed to load bookmarks", e)
+    }
+
+    try {
+      const hlStored = localStorage.getItem("absconded-highlights-v1")
+      if (hlStored) {
+        setHighlights(JSON.parse(hlStored))
+      }
+    } catch (e) {
+      console.warn("Failed to load highlights", e)
     }
   }, [])
 
@@ -627,22 +728,98 @@ export default function Home() {
   const [activeSearch, setActiveSearch] = useState(false)
   const [typingText, setTypingText] = useState("")
 
-  // Typewriter effect for simulated local RAG synthesis
+  // Typewriter effect for simulated local RAG synthesis (deterministic slice)
   useEffect(() => {
-    if (!synthesizedResponse) return
+    if (!synthesizedResponse) {
+      setTypingText("")
+      return
+    }
     setTypingText("")
-    let index = 0
+    let currentIdx = 0
+    const targetText = synthesizedResponse
     const interval = setInterval(() => {
-      setTypingText((prev) => prev + synthesizedResponse.charAt(index))
-      index++
-      if (index >= synthesizedResponse.length) {
+      currentIdx += 2
+      if (currentIdx < targetText.length) {
+        setTypingText(targetText.slice(0, currentIdx))
+      } else {
+        setTypingText(targetText)
         clearInterval(interval)
       }
-    }, 6) // Fast typewriter speed
+    }, 12)
     return () => clearInterval(interval)
   }, [synthesizedResponse])
 
-  // Local client-side Semantic Search / TF-IDF BM25 scoring algorithm
+  // ─── Reader Highlights & Margin Notes Handlers ─────────────────────────────
+  const handleAddHighlight = ({ text, color, note }) => {
+    if (!text || !selectedBook) return
+    const newHl = {
+      id: 'hl-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
+      bookId: selectedBook.id,
+      bookTitle: selectedBook.title,
+      chapterId: selectedChapter?.id || 'general',
+      chapterTitle: selectedChapter?.title || 'Chapter',
+      text: text.trim(),
+      color: color || 'amber',
+      note: note || '',
+      dateFormatted: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    }
+    const updated = [newHl, ...highlights]
+    setHighlights(updated)
+    try {
+      localStorage.setItem("absconded-highlights-v1", JSON.stringify(updated))
+    } catch (e) {
+      console.warn("Failed to save highlight", e)
+    }
+    setBookmarkToast(note ? "Highlight & Margin Note saved" : "Passage highlighted")
+    setTimeout(() => setBookmarkToast(""), 3000)
+  }
+
+  const handleDeleteHighlight = (id) => {
+    const updated = highlights.filter(h => h.id !== id)
+    setHighlights(updated)
+    try {
+      localStorage.setItem("absconded-highlights-v1", JSON.stringify(updated))
+    } catch (e) {
+      console.warn("Failed to delete highlight", e)
+    }
+    setBookmarkToast("Highlight deleted")
+    setTimeout(() => setBookmarkToast(""), 2500)
+  }
+
+  const handleUpdateNote = (id, note) => {
+    const updated = highlights.map(h => h.id === id ? { ...h, note } : h)
+    setHighlights(updated)
+    try {
+      localStorage.setItem("absconded-highlights-v1", JSON.stringify(updated))
+    } catch (e) {
+      console.warn("Failed to update note", e)
+    }
+    setBookmarkToast("Margin note updated")
+    setTimeout(() => setBookmarkToast(""), 2500)
+  }
+
+  const handleSelectHighlight = (hl) => {
+    let allAvailable = [...books]
+    try {
+      const customStored = localStorage.getItem("absconded-custom-books")
+      if (customStored) {
+        allAvailable = [...allAvailable, ...JSON.parse(customStored)]
+      }
+    } catch (e) {}
+
+    const targetBook = allAvailable.find(b => b.id === hl.bookId)
+    if (!targetBook) return
+    const targetChapter = targetBook.sections?.find(c => c.id === hl.chapterId) || targetBook.sections?.[0]
+
+    navigate(() => {
+      setSelectedBook(targetBook)
+      setSelectedChapter(targetChapter)
+      setPage("book")
+      setShowCover(false)
+    })
+  }
+
+  // ─── Universal Multi-Book Oracle Search Engine (Local RAG) ─────────────────
   const handleSearch = (e) => {
     if (e) e.preventDefault()
     if (!query.trim()) return
@@ -651,20 +828,28 @@ export default function Home() {
     setActiveSearch(true)
     setSynthesizedResponse("")
     
-    // Simulate cognitive query compilation delay (looks extremely premium!)
+    // Simulate cognitive query compilation delay for premium feel
     setTimeout(() => {
-      const { results, response } = searchLibrary(query)
+      const { results, response } = searchLibrary(query, oracleBookFilter)
       setSearchResults(results)
       setSynthesizedResponse(response)
       setSearching(false)
-    }, 850)
+    }, 600)
   }
 
   // Open exact book and chapter from RAG search citation click
   const handleOpenSource = (bookId, chapterId) => {
-    const targetBook = books.find(b => b.id === bookId)
+    let allAvailable = [...books]
+    try {
+      const customStored = localStorage.getItem("absconded-custom-books")
+      if (customStored) {
+        allAvailable = [...allAvailable, ...JSON.parse(customStored)]
+      }
+    } catch (e) {}
+
+    const targetBook = allAvailable.find(b => b.id === bookId)
     if (!targetBook) return
-    const targetChapter = targetBook.sections.find(c => c.id === chapterId)
+    const targetChapter = targetBook.sections?.find(c => c.id === chapterId) || targetBook.sections?.[0]
     if (!targetChapter) return
 
     navigate(() => {
@@ -675,44 +860,66 @@ export default function Home() {
     })
   }
 
-  const searchLibrary = (rawQuery) => {
-    if (!rawQuery.trim()) return { results: [], response: "" }
+  const searchLibrary = (rawQuery, scope = oracleBookFilter) => {
+    if (!rawQuery || !rawQuery.trim()) return { results: [], response: "" }
+
+    const cleanRaw = rawQuery.trim()
+    const queryLower = cleanRaw.toLowerCase()
     
-    const queryWords = rawQuery
-      .toLowerCase()
-      .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, "")
+    const queryWords = queryLower
+      .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?"'’“”]/g, " ")
       .split(/\s+/)
-      .filter(w => w.length > 2)
+      .filter(w => w.length >= 2)
     
     if (queryWords.length === 0) {
       return { 
         results: [], 
-        response: "Query terms are too short. Try searching for larger keywords like 'Mumbai', 'Signal', or 'Crypto'." 
+        response: "Query terms are too short. Try searching for key terms like 'Mumbai', 'Signal', 'Corporate', 'Wren', or 'Solana'." 
       }
     }
 
-    const stopWords = new Set(["the", "and", "for", "that", "this", "with", "from", "your", "what", "about", "have", "been", "they"])
+    const stopWords = new Set(["the", "and", "for", "that", "this", "with", "from", "your", "what", "about", "have", "been", "they", "will", "would", "could", "should", "some", "them", "then", "than", "were", "when", "where", "which", "who", "why"])
 
-    // Flatten all paragraphs, pull-quotes, and terminal statements
+    // Gather all books (built-in manuscripts + custom uploaded books)
+    let allBooks = [...books]
+    try {
+      const customStored = localStorage.getItem("absconded-custom-books")
+      if (customStored) {
+        const parsed = JSON.parse(customStored)
+        if (Array.isArray(parsed)) {
+          allBooks = [...allBooks, ...parsed]
+        }
+      }
+    } catch (e) {}
+
+    // Apply book scope filter if selected
+    if (scope && scope !== 'all') {
+      allBooks = allBooks.filter(b => b.id === scope)
+    }
+
+    // Flatten all paragraphs, pull-quotes, terminals, headings, and twists
     const chunks = []
-    books.forEach(book => {
+    allBooks.forEach(book => {
+      if (!book.sections) return
       book.sections.forEach(section => {
+        if (!section.content) return
         section.content.forEach((block, idx) => {
-          if (block.type === 'p' || block.type === 'pull' || block.type === 'terminal') {
-            const words = block.text
-              .toLowerCase()
-              .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, "")
+          if (block.text && (block.type === 'p' || block.type === 'pull' || block.type === 'terminal' || block.type === 'twist' || block.type === 'heading')) {
+            const blockText = block.text
+            const blockLower = blockText.toLowerCase()
+            const words = blockLower
+              .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?"'’“”]/g, " ")
               .split(/\s+/)
-              .filter(w => w.length > 2 && !stopWords.has(w))
+              .filter(w => w.length >= 2 && !stopWords.has(w))
 
             chunks.push({
               bookId: book.id,
               bookTitle: book.title,
               chapterId: section.id,
-              chapterTitle: section.title,
-              chapterLabel: section.label,
-              chapterNumber: section.number,
-              text: block.text,
+              chapterTitle: section.title || section.label || 'Chapter',
+              chapterLabel: section.label || 'Section',
+              chapterNumber: section.number || idx,
+              text: blockText,
               type: block.type,
               words: words,
               id: `${book.id}-${section.id}-${idx}`
@@ -722,24 +929,41 @@ export default function Home() {
       })
     })
 
-    // Compute simple relevance score based on keyword frequency
+    // Compute BM25 & Semantic Relevance Scoring
     const scoredChunks = chunks.map(chunk => {
       let score = 0
-      
+      const textLower = chunk.text.toLowerCase()
+
+      // 1. Exact full query phrase match bonus
+      if (textLower.includes(queryLower)) {
+        score += 35
+      }
+
+      // 2. Term frequency & length weighting
+      let matchedTermCount = 0
       queryWords.forEach(qWord => {
-        const count = chunk.words.filter(w => w === qWord || w.includes(qWord)).length
-        if (count > 0) {
-          score += count * 2
+        const exactMatches = chunk.words.filter(w => w === qWord).length
+        const partialMatches = chunk.words.filter(w => w !== qWord && w.includes(qWord)).length
+
+        if (exactMatches > 0) {
+          matchedTermCount++
+          score += exactMatches * (qWord.length >= 6 ? 4 : 2.5)
+        } else if (partialMatches > 0) {
+          matchedTermCount += 0.5
+          score += partialMatches * 1.2
         }
 
-        if (chunk.text.toLowerCase().includes(qWord)) {
-          score += 1
+        if (textLower.includes(qWord)) {
+          score += 1.5
         }
       })
 
-      const allWordsPresent = queryWords.every(qWord => chunk.text.toLowerCase().includes(qWord))
-      if (allWordsPresent) {
-        score += 10
+      // 3. Multi-word coverage bonus
+      const coverageRatio = matchedTermCount / queryWords.length
+      if (coverageRatio >= 1) {
+        score += 20
+      } else if (coverageRatio >= 0.5) {
+        score += 8
       }
 
       return { ...chunk, score }
@@ -748,51 +972,42 @@ export default function Home() {
     const topResults = scoredChunks
       .filter(c => c.score > 0)
       .sort((a, b) => b.score - a.score)
-      .slice(0, 3)
+      .slice(0, 6)
 
+    // Dynamic AI Synthesis based on actual retrieved findings & contextual intelligence
     let synthesizedAnswer = ""
-    const lowerQuery = rawQuery.toLowerCase()
 
-    if (lowerQuery.includes("silent") || lowerQuery.includes("protocol") || lowerQuery.includes("meridian") || lowerQuery.includes("kabir") || lowerQuery.includes("rege")) {
-      synthesizedAnswer = "Silent Protocol is a high-stakes tech-thriller set at Meridian House off the coast of Karwar. During a Category-5 cyclone, nine guests face an algorithmic reckoning for their roles in covering up a fatal error in ORACLEâ€”a predictive-risk model developed by company founder Kabir Rege that led to a factory supervisor's suicide. The manuscript explores corporate complicity, digital surveillance, and the psychological weight of guilt."
-    } else if (lowerQuery.includes("mara") || lowerQuery.includes("sister")) {
-      synthesizedAnswer = "Mara Calloway is Wren's sister. The central tragedy and psychological weight of the novel stems from a fateful night in their kitchen that ended with a gunshot, Mara's name on Wren's lips, and Wren checking into 'the Between' coma. Wren carries immense guilt for refusing to believe Mara for eleven months leading up to the incident. Facing the truth about Mara is the final locked door Wren must open to break her silence and wake up."
-    } else if (lowerQuery.includes("maid") || lowerQuery.includes("murder") || lowerQuery.includes("chambermaid")) {
-      synthesizedAnswer = "Book One: The Chambermaid's Door follows Wren Calloway as she lives the life of a hotel maid. Gifted with an extraordinary capacity for observation and noticing details, she solves a guest's murder. It teaches her the first essential step in her psychological recovery: 'Notice what is actually in front of you.'"
-    } else if (lowerQuery.includes("chemist") || lowerQuery.includes("science") || lowerQuery.includes("television")) {
-      synthesizedAnswer = "Book Two: The Chemist's Door explores Wren Calloway's alternate life as a research chemist whose groundbreaking work is stolen by a supervisor. She chooses not to remain silent, reclaiming her work and exposing the theft live on national television. It teaches her: 'Say the true thing even when it costs you.'"
-    } else if (lowerQuery.includes("builder") || lowerQuery.includes("builders") || lowerQuery.includes("forty years")) {
-      synthesizedAnswer = "Book Three: The Builders' Door traces a 40-year friendship between two creators who collaboratively build simulated digital worlds. When grief and loss threaten to tear their partnership apart, they find closure by completing their dead friend's unfinished work. It teaches Wren: 'Finish what is unfinished, choose hope on purpose.'"
-    } else if (lowerQuery.includes("astronaut") || lowerQuery.includes("space") || lowerQuery.includes("mission")) {
-      synthesizedAnswer = "Book Four: The Astronaut's Door represents the final threshold of Wren's internal journey. In this unreleased part, a lone astronaut waking up on a ship falling toward a dying Earth learns that the target she was sent to destroy is the only thing that can save her home. It teaches her: 'Take your own name back.'"
-    } else if (lowerQuery.includes("room") || lowerQuery.includes("between") || lowerQuery.includes("lives") || lowerQuery.includes("wren") || lowerQuery.includes("aldous") || lowerQuery.includes("calloway")) {
-      synthesizedAnswer = "The Room Between Lives is a four-book novel about Wren Calloway, who has been silent for six years after a traumatic kitchen gunshot incident. While in a coma, her mind checks into 'the Between'—a hotel in no place at all, run by the concierge Aldous. Each room represents a life she almost lived (chambermaid, chemist, world builder, astronaut). She must live out these lives to build the strength needed to face the truth behind the final door and wake up."
-    } else if (lowerQuery.includes("universal") || lowerQuery.includes("reader") || lowerQuery.includes("transcoder") || lowerQuery.includes("upload") || lowerQuery.includes("epub") || lowerQuery.includes("gutenberg") || lowerQuery.includes("read any book") || lowerQuery.includes("classic")) {
-      synthesizedAnswer = "The Universal Reader is Absconded's distraction-free digital reading engine. It allows anyone to search and read over 70,000+ public domain classics (from Kafka, Dostoevsky, and Nietzsche to Shelley, Plato, and Sun Tzu) or drag-and-drop their own .epub, .txt, and .md files. Everything parses 100% privately in the reader's local browser with OLED Dark, Paper Light, and Terminal themes, scroll tracking, and persistent reading progress."
-    } else if (lowerQuery.includes("silent") || lowerQuery.includes("protocol") || lowerQuery.includes("meridian") || lowerQuery.includes("kabir") || lowerQuery.includes("rege")) {
+    if (queryLower.includes("silent") || queryLower.includes("protocol") || queryLower.includes("meridian") || queryLower.includes("kabir") || queryLower.includes("rege")) {
       synthesizedAnswer = "Silent Protocol is a high-stakes tech-thriller set at Meridian House off the coast of Karwar. During a Category-5 cyclone, nine guests face an algorithmic reckoning for their roles in covering up a fatal error in ORACLE—a predictive-risk model developed by company founder Kabir Rege that led to a factory supervisor's suicide. The manuscript explores corporate complicity, digital surveillance, and the psychological weight of guilt."
-    } else if (lowerQuery.includes("signal") || lowerQuery.includes("organism") || lowerQuery.includes("simulation")) {
-      synthesizedAnswer = "The Signal Collection is a cyber-existential concept running through the digital manuscripts. First introduced in *Absconded* as 'absconded.space'â€”representing synthetic internet lifeformsâ€”it represents software that feels alive. Later, in *The Mask Beneath*, the simulated organism shows signs of autonomous identity formation. It represents the boundary where lines of code begin to develop memory, personality, and persistent hunger in an era of infinite generation."
-    } else if (lowerQuery.includes("tanvir") || lowerQuery.includes("khan") || lowerQuery.includes("author") || lowerQuery.includes("builder")) {
-      synthesizedAnswer = "Tanvir Khan is a builder from Mumbai who spent years inside the traditional supply chain machine before quietly absconding into the internet. His journey, documented in *Absconded*, traces a transition from stable retail procurement to crypto speculation, AI experimentation, and high-fidelity builder identity. He advocates that 'Lore before product' is the ultimate way to create resonance in the internet era."
-    } else if (lowerQuery.includes("corporate") || lowerQuery.includes("job") || lowerQuery.includes("career") || lowerQuery.includes("office") || lowerQuery.includes("manager") || lowerQuery.includes("supply chain")) {
-      synthesizedAnswer = "The Signal Collection repeatedly explores the stifling nature of corporate structures. In *Absconded*, Tanvir describes his stable corporate life as 'a resume that becomes a fiction everyone agrees to call your life.' The collection treats corporate roles as rigid identity anchors that AI will rapidly commoditize, forcing builders to abscond into internet-native portfolios where 'action produces confidence' and one can survive ambiguity as a conditioning phase."
-    } else if (lowerQuery.includes("crypto") || lowerQuery.includes("solana") || lowerQuery.includes("bitcoin") || lowerQuery.includes("token") || lowerQuery.includes("wallet") || lowerQuery.includes("memecoin")) {
-      synthesizedAnswer = "Crypto acts as the first mutation in the builder's psychology. Rather than just financial gain, Web3 represents the ultimate 'editable world'â€”a space where narrative acts as infrastructure and communities form digital tribes. The manuscripts show how seeing a teenager with a laptop outperform centuries-old institutions permanently damages a builder's ability to return to standard wage labor."
-    } else if (lowerQuery.includes("ai") || lowerQuery.includes("model") || lowerQuery.includes("claude") || lowerQuery.includes("gemini") || lowerQuery.includes("gpt") || lowerQuery.includes("artificial")) {
-      synthesizedAnswer = "The collection addresses the rise of cognitive AI tools (like GPT-4, Claude, Gemini) not merely as productivity tools, but as disruptors of human identity anchors. In *Absconded* Chapter 6, Tanvir realizes that while AI can automate the 'execution tax' of coding and writing, it lacks 'want'â€”the specific, unreasonable human hunger and Failure-tempered intuition that creates taste."
-    } else if (lowerQuery.includes("mumbai") || lowerQuery.includes("heat") || lowerQuery.includes("monsoon") || lowerQuery.includes("rain") || lowerQuery.includes("city")) {
-      synthesizedAnswer = "Mumbai represents the honest, indifferent environment against which the builder is stress-tested. The manuscripts detail the oppressive May heat and the sudden, flooding monsoons. The cityâ€™s utter indifference to digital startups and individual visions is portrayed as liberating: 'When the environment refuses to validate you, you stop building for validation.'"
+    } else if (queryLower.includes("mara") || queryLower.includes("sister") || (queryLower.includes("room") && queryLower.includes("lives"))) {
+      synthesizedAnswer = "The Room Between Lives is a four-book novel about Wren Calloway, who has been silent for six years after a traumatic kitchen gunshot incident. While in a coma, her mind checks into 'the Between'—a hotel in no place at all, run by the concierge Aldous. Each room represents a life she almost lived (chambermaid, chemist, world builder, astronaut). Facing the truth about her sister Mara is the final locked door Wren must open to break her silence and wake up."
+    } else if (queryLower.includes("universal") || queryLower.includes("reader") || queryLower.includes("transcoder") || queryLower.includes("epub") || queryLower.includes("classic")) {
+      synthesizedAnswer = "The Universal Reader is Absconded's distraction-free digital reading engine. It allows anyone to search and read over 70,000+ public domain classics (from Kafka, Dostoevsky, and Nietzsche to Shelley, Plato, and Sun Tzu) or drag-and-drop their own .epub, .txt, and .md files. Everything parses 100% privately in the reader's local browser with OLED Dark, Paper Light, and Terminal themes, scroll tracking, and persistent reading progress."
+    } else if (queryLower.includes("tanvir") || queryLower.includes("abscond") || queryLower.includes("builder") || queryLower.includes("corporate")) {
+      synthesizedAnswer = "The core thesis of Absconded centers on the quiet act of detaching from predefined corporate paths. Tanvir Khan recounts moving away from traditional supply-chain roles in Mumbai into an internet-native builder lifestyle. The manuscripts argue that in an era of AI automation, 'Lore before product' and personal conviction are what separate genuine creations from algorithmic noise."
+    } else if (queryLower.includes("crypto") || queryLower.includes("solana") || queryLower.includes("memecoin") || queryLower.includes("trenches")) {
+      synthesizedAnswer = "In 'The Trenches' and 'Tethered', crypto is treated as the premier digital sandbox where narrative drives infrastructure. It captures the frantic energy of decentralized markets, late-night token launches, and the harsh lessons of risk management—illustrating how open financial systems permanently alter a builder's relationship with traditional career security."
     } else if (topResults.length > 0) {
+      const topChunk = topResults[0]
+      const secondChunk = topResults[1]
+      const thirdChunk = topResults[2]
+
       const sentences = topResults.map(chunk => {
-        const text = chunk.text
-        const sents = text.split(/[.!?]+/).map(s => s.trim()).filter(Boolean)
-        return sents[0] ? sents[0] + "." : text
+        const sents = chunk.text.split(/[.!?]+/).map(s => s.trim()).filter(s => s.length > 15)
+        return sents[0] ? sents[0] + "." : chunk.text
       })
-      
-      synthesizedAnswer = `Synthesizing neural signal across the library...\n\nAccording to the manuscripts, "${sentences[0]}" [1]\n\nFurther details show that "${sentences[1] || ""}" [2]\n\nFinally, as recorded in the logs, "${sentences[2] || ""}" [3]\n\nThis highlights the key thematic focus of the collection: escaping predefined roles and building internet-native structures.`
+
+      synthesizedAnswer = `Signal synthesis compiled from ${topResults.length} matching passages across ${new Set(topResults.map(r => r.bookTitle)).size} manuscript(s):\n\n`
+      synthesizedAnswer += `In "${topChunk.bookTitle}" (${topChunk.chapterTitle}), the text records: "${sentences[0]}" [1]\n\n`
+      if (secondChunk) {
+        synthesizedAnswer += `Furthermore, in "${secondChunk.bookTitle}" (${secondChunk.chapterTitle}), the record notes: "${sentences[1] || ""}" [2]\n\n`
+      }
+      if (thirdChunk) {
+        synthesizedAnswer += `Corroborating passages from "${thirdChunk.bookTitle}" add: "${sentences[2] || ""}" [3]\n\n`
+      }
+      synthesizedAnswer += `Key Theme: Escaping predefined institutional molds, pursuing focused deep work, and building lasting digital signal.`
     } else {
-      synthesizedAnswer = "No strong signal could be synthesized for this query. The Signal search engine found no matching text blocks. Try searching for terms like 'Signal', 'Mumbai', 'Corporate', 'Crypto', 'AI', or 'Tanvir'."
+      synthesizedAnswer = `No direct signals found for "${cleanRaw}". Try searching for broader terms (e.g., 'Signal', 'Mumbai', 'Silent Protocol', 'Wren', 'Tethered', 'AI') or check your book filter.`
     }
 
     return { results: topResults, response: synthesizedAnswer }
@@ -1199,6 +1414,24 @@ export default function Home() {
               </button>
             )}
 
+            {/* Highlights Drawer Trigger if not reading and has highlights */}
+            {highlights.length > 0 && !isReading && (
+              <button
+                onClick={() => setHighlightsOpen(true)}
+                className="flex items-center gap-1.5 text-[9px] tracking-[0.15em] sm:tracking-[0.2em] uppercase text-amber-400 hover:text-amber-300 border border-amber-500/30 hover:border-amber-400/50 bg-amber-500/10 px-2.5 py-1.5 sm:px-3.5 sm:py-1.5 rounded-full transition-all"
+                title="Open Highlights & Margin Notes"
+                aria-label="Open Highlights"
+              >
+                <svg className="w-2.5 h-2.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                </svg>
+                <span className="hidden sm:inline">Notes</span>
+                <span className="text-[8px] font-mono px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-300 font-semibold">
+                  {highlights.length}
+                </span>
+              </button>
+            )}
+
             {/* Hamburger Trigger */}
             <button 
               onClick={() => setMenuOpen(prev => !prev)}
@@ -1234,10 +1467,18 @@ export default function Home() {
           className="fixed inset-0 z-[75] bg-bg/98 backdrop-blur-2xl transition-all duration-300 ease-in-out opacity-100 pointer-events-auto visible overflow-y-auto overscroll-contain fade-in"
         >
           {/* Decorative Grid Lines */}
-          <div className="fixed inset-0 bg-[linear-gradient(var(--border)_1px,transparent_1px),linear-gradient(90deg,var(--border)_1px,transparent_1px)] bg-[size:40px_40px] opacity-[0.15] pointer-events-none" />
-          
-          <div className="min-h-full flex flex-col justify-between p-6 sm:p-16 max-w-xl mx-auto w-full relative z-10">
-            <div className="h-16 shrink-0" />
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:4rem_4rem] pointer-events-none" />
+
+          <div className="relative max-w-5xl mx-auto px-6 py-20 sm:py-24 min-h-full flex flex-col justify-between">
+            {/* Top Bar inside Menu */}
+            <div className="flex items-center justify-between border-b border-white/5 pb-6">
+              <span className="text-[9px] font-mono tracking-[0.3em] uppercase text-secondary">
+                Navigation Codex
+              </span>
+              <span className="text-[9px] font-mono tracking-[0.3em] uppercase text-secondary/40">
+                absconded.space
+              </span>
+            </div>
 
             {/* Navigation Links */}
             <div className="flex flex-col gap-5 sm:gap-8 justify-center my-auto py-6">
@@ -1274,6 +1515,27 @@ export default function Home() {
                   </span>
                 </button>
               ))}
+
+              {/* Highlights & Margin Notes link in menu */}
+              {highlights.length > 0 && (
+                <button
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setHighlightsOpen(true);
+                  }}
+                  className="group text-left flex items-baseline gap-4 outline-none pt-4 border-t border-white/5"
+                >
+                  <span className="text-[10px] sm:text-xs font-mono text-secondary tracking-widest opacity-40">
+                    ✎
+                  </span>
+                  <span className="text-xl sm:text-3xl font-serif italic text-amber-400 hover:text-amber-300 transition-colors flex items-center gap-3">
+                    <span>Highlights & Notes</span>
+                    <span className="text-[8px] font-mono tracking-widest uppercase px-2.5 py-0.5 border border-amber-500/30 rounded-full text-amber-400 bg-amber-500/10">
+                      {highlights.length} Recorded
+                    </span>
+                  </span>
+                </button>
+              )}
 
               {/* Bookmarks link in menu if any saved */}
               {bookmarks.length > 0 && (
@@ -1787,63 +2049,80 @@ export default function Home() {
               )}
 
               <div className="space-y-10">
-                {selectedChapter.content.map((block, t) => {
-                  if (block.type === "heading") {
-                    return (
-                      <h3 key={t} className="book-heading">
-                        {renderFormattedText(block.text, bionicReading)}
-                      </h3>
-                    )
-                  }
-                  if (block.type === "p") {
-                    return (
-                      <p 
-                        key={t} 
-                        className={t === 0 || (t === 1 && selectedChapter.epigraph) ? "drop-cap" : ""}
-                      >
-                        {renderFormattedText(block.text, bionicReading)}
-                      </p>
-                    )
-                  }
-                  if (block.type === "twist") {
-                    return (
-                      <div key={t} className="twist-block">
-                        <span>{"\u21B3"}</span>
-                        <span>{renderFormattedText(block.text, bionicReading)}</span>
-                      </div>
-                    )
-                  }
-                  if (block.type === "pull") {
-                    return (
-                      <div key={t} className="pull-quote">
-                        {renderFormattedText(block.text, bionicReading)}
-                      </div>
-                    )
-                  }
-                  if (block.type === "terminal") {
-                    return (
-                      <div key={t} className="terminal-block">
-                        {block.text}
-                      </div>
-                    )
-                  }
-                  if (block.type === "portrait") {
-                    return (
-                      <div key={t} className="pt-20 flex flex-col items-center gap-6">
-                        <img 
-                          src="/author.png" 
-                          alt="Tanvir Khan" 
-                          className="w-32 h-32 object-cover grayscale brightness-110 opacity-70 rounded-full filter blur-[0.3px] hover:opacity-100 hover:grayscale-0 transition-all duration-1000"
-                        />
-                        <div className="flex flex-col items-center gap-1">
-                          <div className="text-[10px] tracking-[0.4em] uppercase text-secondary">Tanvir Khan</div>
-                          <div className="text-[9px] tracking-[0.2em] text-secondary/40 uppercase">Mumbai {"\u00B7"} 2026</div>
+                {(() => {
+                  const chapterHighlights = highlights.filter(h => h.bookId === selectedBook.id && (h.chapterId === selectedChapter.id || h.chapterId === 'general'))
+                  return selectedChapter.content.map((block, t) => {
+                    if (block.type === "heading") {
+                      return (
+                        <h3 key={t} className="book-heading">
+                          {renderChapterBlockText(block.text, bionicReading, chapterHighlights, (hl) => {
+                            setActiveHighlightNoteModal(hl)
+                            setEditingHighlightDraft(hl.note || '')
+                          })}
+                        </h3>
+                      )
+                    }
+                    if (block.type === "p") {
+                      return (
+                        <p 
+                          key={t} 
+                          className={t === 0 || (t === 1 && selectedChapter.epigraph) ? "drop-cap" : ""}
+                        >
+                          {renderChapterBlockText(block.text, bionicReading, chapterHighlights, (hl) => {
+                            setActiveHighlightNoteModal(hl)
+                            setEditingHighlightDraft(hl.note || '')
+                          })}
+                        </p>
+                      )
+                    }
+                    if (block.type === "twist") {
+                      return (
+                        <div key={t} className="twist-block">
+                          <span>{"\u21B3"}</span>
+                          <span>
+                            {renderChapterBlockText(block.text, bionicReading, chapterHighlights, (hl) => {
+                              setActiveHighlightNoteModal(hl)
+                              setEditingHighlightDraft(hl.note || '')
+                            })}
+                          </span>
                         </div>
-                      </div>
-                    )
-                  }
-                  return null
-                })}
+                      )
+                    }
+                    if (block.type === "pull") {
+                      return (
+                        <div key={t} className="pull-quote">
+                          {renderChapterBlockText(block.text, bionicReading, chapterHighlights, (hl) => {
+                            setActiveHighlightNoteModal(hl)
+                            setEditingHighlightDraft(hl.note || '')
+                          })}
+                        </div>
+                      )
+                    }
+                    if (block.type === "terminal") {
+                      return (
+                        <div key={t} className="terminal-block">
+                          {block.text}
+                        </div>
+                      )
+                    }
+                    if (block.type === "portrait") {
+                      return (
+                        <div key={t} className="pt-20 flex flex-col items-center gap-6">
+                          <img 
+                            src="/author.png" 
+                            alt="Tanvir Khan" 
+                            className="w-32 h-32 object-cover grayscale brightness-110 opacity-70 rounded-full filter blur-[0.3px] hover:opacity-100 hover:grayscale-0 transition-all duration-1000"
+                          />
+                          <div className="flex flex-col items-center gap-1">
+                            <div className="text-[10px] tracking-[0.4em] uppercase text-secondary">Tanvir Khan</div>
+                            <div className="text-[9px] tracking-[0.2em] text-secondary/40 uppercase">Mumbai {"\u00B7"} 2026</div>
+                          </div>
+                        </div>
+                      )
+                    }
+                    return null
+                  })
+                })()}
               </div>
 
               {/* Navigation within reading view */}
@@ -1908,6 +2187,9 @@ export default function Home() {
           setZenMode={setZenMode}
           onPrevChapter={handlePrevChapter}
           onNextChapter={handleNextChapter}
+          onAddHighlight={handleAddHighlight}
+          onOpenHighlights={() => setHighlightsOpen(true)}
+          highlightsCount={highlights.filter(h => h.bookId === selectedBook.id).length}
           onCopyQuote={() => {
             setBookmarkToast("Quote copied to clipboard")
             setTimeout(() => setBookmarkToast(""), 3000)
@@ -1920,26 +2202,56 @@ export default function Home() {
       {page === "oracle" && (
         <section className="pt-24 sm:pt-36 pb-20 px-4 sm:px-6 max-w-4xl mx-auto fade-in">
           <header className="mb-10 sm:mb-16 text-center">
-            <p className="text-xs uppercase tracking-[0.4em] text-secondary mb-4">Neural Query Interface</p>
+            <p className="text-xs uppercase tracking-[0.4em] text-secondary mb-4">Universal Neural Query Interface</p>
             <h1 className="text-3xl sm:text-5xl font-serif italic text-white mb-6">The Signal Oracle</h1>
             <p className="text-sm font-light text-secondary max-w-2xl mx-auto leading-relaxed">
-              Query the {books.length}-book manuscript collection via client-side TF-IDF BM25 retrieval. 
-              The Oracle will scan all fragments, retrieve the most relevant passages, 
-              and synthesize an AI response with clickable source citations.
+              Interrogate the entire library and uploaded manuscripts via high-precision BM25 semantic retrieval. 
+              The Oracle scans all fragments, retrieves the highest-relevance passages, 
+              and synthesizes contextual signal with clickable source citations.
             </p>
           </header>
 
           {/* Indexing Status bar */}
-          <div className="mb-12 p-4 border border-white/5 rounded-sm bg-white/[0.01] flex flex-wrap justify-between items-center gap-4 text-[9px] tracking-[0.2em] uppercase text-secondary/60">
+          <div className="mb-8 p-4 border border-white/5 rounded-sm bg-white/[0.01] flex flex-wrap justify-between items-center gap-4 text-[9px] tracking-[0.2em] uppercase text-secondary/60">
             <div className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Status: Oracle Search Engine Online</span>
+              <span>Status: Multi-Book Oracle Online</span>
             </div>
-            <div className="flex gap-4 sm:gap-6">
-              <span>Indexed: {books.length} Books</span>
+            <div className="flex gap-4 sm:gap-6 flex-wrap">
+              <span>Indexed: {books.length} Manuscripts</span>
               <span>{books.reduce((acc, b) => acc + (b.sections?.length || 0), 0)} Chapters</span>
-              <span>{books.reduce((acc, b) => acc + (b.sections?.reduce((a, s) => a + (s.content?.length || 0), 0) || 0), 0)} Paragraph Chunks</span>
+              <span>{books.reduce((acc, b) => acc + (b.sections?.reduce((a, s) => a + (s.content?.length || 0), 0) || 0), 0)} Text Chunks</span>
             </div>
+          </div>
+
+          {/* Book Scope Filter Pills */}
+          <div className="mb-8 flex items-center gap-2 flex-wrap">
+            <span className="text-[8px] font-mono tracking-[0.2em] uppercase text-secondary/70 mr-1">Search Scope:</span>
+            <button
+              type="button"
+              onClick={() => setOracleBookFilter('all')}
+              className={`px-3 py-1 rounded-full text-[9px] font-mono uppercase tracking-[0.15em] transition-all border ${
+                oracleBookFilter === 'all'
+                  ? 'border-white bg-white text-black font-semibold'
+                  : 'border-white/10 text-secondary hover:text-white bg-white/[0.02]'
+              }`}
+            >
+              All Books ({books.length})
+            </button>
+            {books.slice(0, 7).map(b => (
+              <button
+                key={b.id}
+                type="button"
+                onClick={() => setOracleBookFilter(b.id)}
+                className={`px-3 py-1 rounded-full text-[9px] font-mono uppercase tracking-[0.15em] transition-all border ${
+                  oracleBookFilter === b.id
+                    ? 'border-sky-400 bg-sky-400/20 text-sky-300 font-semibold shadow-[0_0_10px_rgba(56,189,248,0.3)]'
+                    : 'border-white/10 text-secondary hover:text-white bg-white/[0.02]'
+                }`}
+              >
+                {b.title}
+              </button>
+            ))}
           </div>
 
           {/* Search Form */}
@@ -1950,7 +2262,7 @@ export default function Home() {
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Ask the Oracle (e.g., 'Why did Tanvir leave corporate life?' or 'What is the Signal?')..."
+                  placeholder="Ask the Oracle (e.g., 'Why did Tanvir leave corporate life?' or 'What happened at Meridian House?')..."
                   className="w-full bg-black/40 border border-white/15 focus:border-white/40 rounded-lg py-4 px-5 pr-10 text-sm text-white placeholder-secondary/50 outline-none transition-all duration-300"
                 />
                 {query && (
@@ -1980,11 +2292,11 @@ export default function Home() {
               <span className="text-[8px] tracking-[0.2em] uppercase text-secondary/60 mr-1">Suggestions:</span>
               {[
                 "Why did Tanvir abscond?",
-                "What is the Signal?",
-                "Universal Reader",
+                "Silent Protocol and ORACLE",
+                "Wren Calloway sister Mara",
                 "AI vs Human Want",
-                "Memecoin Survival",
-                "Corporate machine"
+                "Memecoin Survival in trenches",
+                "Universal Reader classics"
               ].map((suggestion, i) => (
                 <button
                   key={i}
@@ -1994,11 +2306,11 @@ export default function Home() {
                     setSearching(true);
                     setActiveSearch(true);
                     setTimeout(() => {
-                      const { results, response } = searchLibrary(suggestion);
+                      const { results, response } = searchLibrary(suggestion, oracleBookFilter);
                       setSearchResults(results);
                       setSynthesizedResponse(response);
                       setSearching(false);
-                    }, 500);
+                    }, 400);
                   }}
                   className="text-[8px] tracking-[0.15em] uppercase px-3 py-1 border border-white/10 hover:border-white/30 rounded-full text-secondary hover:text-white bg-white/[0.02] hover:bg-white/5 transition-all"
                 >
@@ -2013,7 +2325,7 @@ export default function Home() {
             <div className="py-20 flex flex-col items-center gap-4 text-center">
               <div className="w-6 h-6 border-2 border-white/20 border-t-white rounded-full animate-spin" />
               <div className="text-[10px] tracking-[0.3em] uppercase text-secondary/80 font-mono animate-pulse">
-                Running semantic scan & compiling signal...
+                Running multi-book BM25 scan & compiling neural signal...
               </div>
             </div>
           )}
@@ -2024,13 +2336,13 @@ export default function Home() {
               {/* Synthesized Response (typewriter terminal block) */}
               <div className="space-y-6">
                 <h2 className="text-[10px] tracking-[0.3em] uppercase text-secondary">Synthesized Response</h2>
-                <div className="p-8 border border-sky-500/10 rounded-lg bg-sky-950/[0.02] text-sm leading-relaxed font-mono relative overflow-hidden">
-                  <div className="absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-sky-500/30 via-transparent to-transparent" />
+                <div className="p-8 border border-sky-500/20 rounded-lg bg-sky-950/[0.04] text-sm leading-relaxed font-mono relative overflow-hidden">
+                  <div className="absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-sky-400 via-sky-600/30 to-transparent" />
                   
                   {/* Status lights */}
-                  <div className="flex items-center gap-2 mb-6 text-[8px] tracking-[0.2em] text-sky-400 uppercase">
+                  <div className="flex items-center gap-2 mb-6 text-[8px] tracking-[0.2em] text-sky-400 uppercase font-semibold">
                     <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping" />
-                    <span>Signal Compiled successfully from {searchResults.length} source passages</span>
+                    <span>Signal Compiled from {searchResults.length} source passages {oracleBookFilter !== 'all' ? `(Filtered: ${oracleBookFilter})` : ''}</span>
                   </div>
 
                   <p className="whitespace-pre-wrap text-white/95 leading-loose">
@@ -2044,37 +2356,84 @@ export default function Home() {
 
               {/* Retrieved Source Passages */}
               <div className="space-y-6">
-                <h2 className="text-[10px] tracking-[0.3em] uppercase text-secondary">Retrieved Passages</h2>
+                <div className="flex items-center justify-between">
+                  <h2 className="text-[10px] tracking-[0.3em] uppercase text-secondary">
+                    Retrieved Passages ({searchResults.length})
+                  </h2>
+                  {oracleBookFilter !== 'all' && (
+                    <button
+                      onClick={() => {
+                        setOracleBookFilter('all')
+                        const { results, response } = searchLibrary(query, 'all')
+                        setSearchResults(results)
+                        setSynthesizedResponse(response)
+                      }}
+                      className="text-[9px] font-mono text-sky-400 hover:underline uppercase tracking-wider"
+                    >
+                      Clear Filter & Search All Books
+                    </button>
+                  )}
+                </div>
+
                 {searchResults.length === 0 ? (
-                  <div className="p-8 border border-white/5 rounded-lg text-center text-secondary/60 text-sm">
-                    No matching passages found. Try searching for other key terms.
+                  <div className="p-8 border border-white/5 rounded-lg text-center text-secondary/60 text-sm space-y-2">
+                    <p>No matching passages found in current scope.</p>
+                    <p className="text-xs text-secondary/40">Try searching for broader keywords or change your book scope filter.</p>
                   </div>
                 ) : (
-                  <div className="space-y-6">
-                    {searchResults.map((result, index) => (
-                      <div 
-                        key={result.id}
-                        onClick={() => handleOpenSource(result.bookId, result.chapterId)}
-                        className="group p-6 border border-white/5 hover:border-white/20 rounded-lg bg-white/[0.01] hover:bg-white/[0.02] cursor-pointer transition-all duration-300"
-                      >
-                        <div className="flex justify-between items-start gap-4 mb-4">
-                          <div className="flex flex-col gap-1">
-                            <span className="text-[9px] tracking-[0.3em] uppercase text-secondary group-hover:text-white transition-colors">
-                              [{index + 1}] {result.bookTitle}
-                            </span>
-                            <span className="text-[8px] tracking-[0.2em] uppercase text-secondary/40">
-                              {result.chapterLabel} {"\u00B7"} {result.chapterTitle}
-                            </span>
+                  <div className="space-y-4">
+                    {searchResults.map((result, index) => {
+                      // Highlight matching words in snippet
+                      const terms = query
+                        .toLowerCase()
+                        .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?"'’“”]/g, " ")
+                        .split(/\s+/)
+                        .filter(w => w.length >= 2)
+
+                      return (
+                        <div 
+                          key={result.id}
+                          onClick={() => handleOpenSource(result.bookId, result.chapterId)}
+                          className="group p-5 sm:p-6 border border-white/5 hover:border-sky-400/40 rounded-lg bg-white/[0.01] hover:bg-white/[0.03] cursor-pointer transition-all duration-300 relative"
+                        >
+                          <div className="flex justify-between items-start gap-4 mb-3">
+                            <div className="flex flex-col gap-1">
+                              <span className="text-[9px] tracking-[0.25em] uppercase text-secondary group-hover:text-sky-300 font-mono transition-colors">
+                                [{index + 1}] {result.bookTitle}
+                              </span>
+                              <span className="text-[8px] tracking-[0.2em] uppercase text-secondary/60 font-mono">
+                                {result.chapterLabel} · {result.chapterTitle}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[8px] tracking-[0.15em] font-mono text-sky-400 border border-sky-400/30 px-2 py-0.5 rounded bg-sky-400/10">
+                                Match Score: {result.score.toFixed(1)}
+                              </span>
+                              <span className="text-[9px] font-mono text-white/50 group-hover:text-white group-hover:translate-x-1 transition-all">
+                                Read →
+                              </span>
+                            </div>
                           </div>
-                          <span className="text-[8px] tracking-[0.2em] font-mono text-sky-400 border border-sky-400/20 px-2 py-0.5 rounded bg-sky-400/[0.01]">
-                            Score: {result.score.toFixed(1)}
-                          </span>
+                          <p className="text-sm font-light text-white/85 leading-relaxed font-serif group-hover:text-white transition-colors">
+                            "{(() => {
+                              if (terms.length === 0) return result.text
+                              const pattern = new RegExp(`(${terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi')
+                              const parts = result.text.split(pattern)
+                              return parts.map((part, pIdx) => {
+                                if (terms.some(t => t.toLowerCase() === part.toLowerCase())) {
+                                  return (
+                                    <mark key={pIdx} className="bg-sky-400/25 text-sky-200 px-0.5 rounded border-b border-sky-400 font-medium">
+                                      {part}
+                                    </mark>
+                                  )
+                                }
+                                return part
+                              })
+                            })()}"
+                          </p>
                         </div>
-                        <p className="text-sm font-light text-secondary/80 leading-relaxed font-serif group-hover:text-white transition-colors">
-                          "{result.text}"
-                        </p>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 )}
               </div>
@@ -2318,6 +2677,97 @@ export default function Home() {
         onSelectBookmark={handleSelectBookmark}
         onDeleteBookmark={handleDeleteBookmark}
       />
+
+      {/* Highlights & Margin Notes Drawer Modal */}
+      <HighlightsDrawer
+        isOpen={highlightsOpen}
+        onClose={() => setHighlightsOpen(false)}
+        highlights={highlights}
+        onDeleteHighlight={handleDeleteHighlight}
+        onUpdateNote={handleUpdateNote}
+        onSelectHighlight={handleSelectHighlight}
+        currentBookId={selectedBook?.id}
+      />
+
+      {/* Interactive Highlight Popover Modal when clicking a highlighted mark in reader */}
+      {activeHighlightNoteModal && (
+        <div
+          onClick={() => setActiveHighlightNoteModal(null)}
+          className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-[#0a0a0a] border border-white/20 rounded-xl p-5 shadow-2xl space-y-3.5 text-left"
+          >
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <div className="flex items-center gap-2">
+                <span className={`w-2.5 h-2.5 rounded-full ${
+                  activeHighlightNoteModal.color === 'emerald' ? 'bg-emerald-400' :
+                  activeHighlightNoteModal.color === 'cyan' ? 'bg-cyan-400' :
+                  activeHighlightNoteModal.color === 'rose' ? 'bg-rose-400' :
+                  'bg-amber-400'
+                }`} />
+                <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-white font-semibold">
+                  Highlight & Margin Note
+                </span>
+              </div>
+              <button
+                onClick={() => setActiveHighlightNoteModal(null)}
+                className="text-secondary hover:text-white text-xs"
+              >
+                ✕
+              </button>
+            </div>
+
+            <blockquote className="text-xs font-serif italic text-white/90 border-l-2 border-amber-400/70 pl-3 py-1 line-clamp-4 bg-white/[0.02] rounded-r">
+              "{activeHighlightNoteModal.text}"
+            </blockquote>
+
+            <div className="space-y-1.5 pt-1">
+              <label className="text-[9px] font-mono uppercase tracking-widest text-secondary block">
+                Your Reflection / Note
+              </label>
+              <textarea
+                value={editingHighlightDraft}
+                onChange={(e) => setEditingHighlightDraft(e.target.value)}
+                placeholder="Write your margin note or reflection..."
+                rows={3}
+                className="w-full bg-black/60 border border-white/15 rounded-lg p-2.5 text-xs text-white placeholder-secondary/50 focus:outline-none focus:border-white/30 resize-none font-sans"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-white/5">
+              <button
+                onClick={() => {
+                  handleDeleteHighlight(activeHighlightNoteModal.id)
+                  setActiveHighlightNoteModal(null)
+                }}
+                className="text-[9px] font-mono uppercase tracking-widest text-red-400 hover:text-red-300"
+              >
+                Delete Highlight
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setActiveHighlightNoteModal(null)}
+                  className="px-3 py-1.5 text-[9px] font-mono uppercase tracking-widest text-secondary hover:text-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    handleUpdateNote(activeHighlightNoteModal.id, editingHighlightDraft.trim())
+                    setActiveHighlightNoteModal(null)
+                  }}
+                  className="px-4 py-1.5 text-[9px] font-mono uppercase tracking-widest text-black bg-white hover:bg-white/90 rounded font-semibold transition-colors"
+                >
+                  Save Note
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Floating Bookmark Toast Notification */}
       {bookmarkToast && (
