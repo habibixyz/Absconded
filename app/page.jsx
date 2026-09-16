@@ -11,6 +11,24 @@ import ReaderHUD from './components/ReaderHUD'
 // Timeline Signals Log for the Developer Signals Feed
 const timelineSignals = [
   {
+    id: 115,
+    type: "CORE",
+    date: "2026.09.16",
+    text: 'Signal Collection IX: "The Build Log: Notes on Becoming an AI-Native Builder" launched. 10 raw entries from founder Tanvir Khan on solo building with AI, accompanied by 10 custom vintage pen-and-ink crosshatch chapter illustrations and audio narration.'
+  },
+  {
+    id: 114,
+    type: "UI / ENGINE",
+    date: "2026.09.16",
+    text: "Mobile Reading & Artwork Framing: Added responsive safe-area docking to Reader HUD, fluid drop-cap typography, museum-grade framed illustration plates with contrast tuning, and zero-overlap bottom scrolling."
+  },
+  {
+    id: 113,
+    type: "SEO / DATA",
+    date: "2026.09.16",
+    text: "Structured Data & Schema Graph update: Added JSON-LD Book schemas for all manuscripts, updated XML image sitemaps, and optimized Next.js script loading strategy."
+  },
+  {
     id: 112,
     type: "CORE",
     date: "2026.09.07",
@@ -360,7 +378,21 @@ export default function Home() {
   const [bookmarkToast, setBookmarkToast] = useState("")
   const [showScrollTop, setShowScrollTop] = useState(false)
   const [apkModalOpen, setApkModalOpen] = useState(false)
+  const [copiedAppUrl, setCopiedAppUrl] = useState(false)
   const [zenMode, setZenMode] = useState(false)
+  const [lastProgress, setLastProgress] = useState(null) // { bookId, chapterId, bookTitle, chapterTitle, scrollPct, chapterLabel }
+
+  const handleCopyAppUrl = () => {
+    try {
+      const url = typeof window !== 'undefined' ? window.location.origin : 'https://vyrm.space'
+      navigator.clipboard.writeText(url)
+      setCopiedAppUrl(true)
+      setTimeout(() => setCopiedAppUrl(false), 2200)
+    } catch (e) {
+      setCopiedAppUrl(true)
+      setTimeout(() => setCopiedAppUrl(false), 2200)
+    }
+  }
 
   // Reader Highlights & Margin Notes Suite
   const [highlights, setHighlights] = useState([])
@@ -396,6 +428,41 @@ export default function Home() {
       behavior: "smooth"
     })
   }
+
+  // Load last reading progress on mount for Continue Reading card
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("absconded-progress")
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (parsed.bookId && parsed.chapterId && parsed.page === "book") {
+          // Find the book & chapter metadata for display
+          const allBooks = [...books]
+          try {
+            const custom = localStorage.getItem("absconded-custom-books")
+            if (custom) allBooks.push(...JSON.parse(custom))
+          } catch (_) {}
+          const matchBook = allBooks.find(b => b.id === parsed.bookId)
+          const matchChapter = matchBook?.sections?.find(s => s.id === parsed.chapterId)
+          if (matchBook && matchChapter) {
+            // Calculate scroll percent from stored scrollTop if available
+            const scrollPct = parsed.scrollTop ? Math.min(99, Math.round((parsed.scrollTop / 8000) * 100)) : null
+            setLastProgress({
+              bookId: parsed.bookId,
+              chapterId: parsed.chapterId,
+              bookTitle: matchBook.title,
+              chapterTitle: matchChapter.title,
+              chapterLabel: matchChapter.label || `Chapter ${matchChapter.number}`,
+              coverImage: matchBook.coverImage || null,
+              scrollPct,
+            })
+          }
+        }
+      }
+    } catch (e) {
+      // silent — non-critical
+    }
+  }, [])
 
   // Load bookmarks & highlights on mount
   useEffect(() => {
@@ -1077,6 +1144,10 @@ export default function Home() {
   }
 
   const handleOrderProduct = (product) => {
+    if (product.paymentLink && product.paymentLink.includes('amazon')) {
+      window.open(product.paymentLink, '_blank')
+      return
+    }
     setCheckoutProduct(product)
     setCheckoutStep(1)
     setPaymentMethod("razorpay")
@@ -1479,7 +1550,7 @@ export default function Home() {
                 Navigation Codex
               </span>
               <span className="text-[9px] font-mono tracking-[0.3em] uppercase text-secondary/40">
-                absconded.space
+                vyrm.space
               </span>
             </div>
 
@@ -1562,7 +1633,7 @@ export default function Home() {
                 </button>
               )}
 
-              {/* Mobile App Download & Install Button */}
+              {/* Add to Home Screen / Web App Modal Button */}
               <button
                 onClick={() => {
                   setMenuOpen(false);
@@ -1570,13 +1641,13 @@ export default function Home() {
                 }}
                 className="group text-left flex items-baseline gap-4 outline-none pt-4 border-t border-white/5"
               >
-                <span className="text-[10px] sm:text-xs font-mono text-secondary tracking-widest opacity-40">
-                  ⤓
+                <span className="text-[10px] sm:text-xs font-mono text-secondary tracking-widest opacity-60 group-hover:opacity-100">
+                  📲
                 </span>
                 <span className="text-xl sm:text-3xl font-serif italic text-white/90 hover:text-white transition-colors flex items-center gap-3">
-                  <span>Get App (.APK)</span>
+                  <span>Add to Home Screen</span>
                   <span className="text-[8px] font-mono tracking-widest uppercase px-2.5 py-0.5 border border-white/20 rounded-full text-white/80 bg-white/5">
-                    Android & iOS
+                    iOS · Android
                   </span>
                 </span>
               </button>
@@ -1673,6 +1744,94 @@ export default function Home() {
               <span>→</span>
             </button>
           </div>
+
+          {/* ── Continue Reading Card (last reading position, independent of bookmarks) ── */}
+          {lastProgress && page === "library" && (
+            <div className="mb-10 sm:mb-14 group relative overflow-hidden rounded-sm border border-white/[0.07] hover:border-white/20 bg-white/[0.015] hover:bg-white/[0.03] transition-all duration-500">
+              {/* Thin accent line at top */}
+              <div className="absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/25 to-transparent" />
+
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-8 p-5 sm:p-7">
+                {/* Cover thumbnail */}
+                {lastProgress.coverImage && (
+                  <div className="hidden sm:block shrink-0 w-12 aspect-[2/3] rounded-[2px] overflow-hidden border border-white/10 shadow-lg">
+                    <img src={lastProgress.coverImage} alt={lastProgress.bookTitle} className="w-full h-full object-cover grayscale brightness-75 group-hover:grayscale-0 group-hover:brightness-90 transition-all duration-700" />
+                  </div>
+                )}
+
+                {/* Text block */}
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-white/50 animate-pulse" />
+                    <span className="text-[8px] tracking-[0.35em] uppercase text-secondary font-mono">Continue Reading</span>
+                  </div>
+                  <p className="text-lg sm:text-xl font-serif italic text-white/90 leading-snug truncate">
+                    {lastProgress.chapterTitle}
+                  </p>
+                  <p className="text-[9px] tracking-[0.2em] uppercase text-secondary/70 flex items-center gap-2 flex-wrap">
+                    <span>{lastProgress.bookTitle}</span>
+                    <span className="text-white/15">·</span>
+                    <span className="font-mono text-white/50">{lastProgress.chapterLabel}</span>
+                    {lastProgress.scrollPct !== null && lastProgress.scrollPct > 0 && (
+                      <>
+                        <span className="text-white/15">·</span>
+                        <span className="font-mono text-white/40">{lastProgress.scrollPct}% in</span>
+                      </>
+                    )}
+                  </p>
+
+                  {/* Thin progress line */}
+                  {lastProgress.scrollPct !== null && lastProgress.scrollPct > 0 && (
+                    <div className="pt-1">
+                      <div className="h-[2px] w-full max-w-[220px] bg-white/5 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-white/30 rounded-full transition-all duration-700"
+                          style={{ width: `${Math.max(3, lastProgress.scrollPct)}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* CTA */}
+                <div className="flex items-center gap-3 shrink-0 w-full sm:w-auto">
+                  <button
+                    onClick={() => {
+                      const allBooks = [...books]
+                      try {
+                        const custom = localStorage.getItem("absconded-custom-books")
+                        if (custom) allBooks.push(...JSON.parse(custom))
+                      } catch (_) {}
+                      let targetBook = allBooks.find(b => b.id === lastProgress.bookId)
+                      if (targetBook) {
+                        const targetChapter = targetBook.sections?.find(s => s.id === lastProgress.chapterId) || targetBook.sections?.[0]
+                        navigate(() => {
+                          setSelectedBook(targetBook)
+                          setSelectedChapter(targetChapter || null)
+                          setShowCover(false)
+                          setPage("book")
+                        })
+                        // Restore scroll after brief mount delay
+                        const raw = localStorage.getItem("absconded-progress")
+                        if (raw) {
+                          try {
+                            const { scrollTop } = JSON.parse(raw)
+                            if (scrollTop > 0) {
+                              setTimeout(() => window.scrollTo({ top: scrollTop, behavior: "instant" }), 200)
+                            }
+                          } catch (_) {}
+                        }
+                      }
+                    }}
+                    className="flex-1 sm:flex-none px-5 sm:px-7 py-3 border border-white/15 hover:border-white/40 hover:bg-white/5 text-white/80 hover:text-white text-[8px] sm:text-[9px] tracking-[0.3em] uppercase rounded-sm transition-all duration-300 active:scale-[0.98] flex items-center justify-center gap-2"
+                  >
+                    <span>Pick Up Here</span>
+                    <span className="text-white/40 group-hover:translate-x-0.5 transition-transform">→</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Resume Reading Card if bookmarks exist */}
           {bookmarks.length > 0 && (
@@ -1784,7 +1943,17 @@ export default function Home() {
           <div className="mt-32 p-12 border border-white/5 rounded-sm bg-white/[0.02] flex flex-col items-center text-center">
             <div className="text-[10px] tracking-[0.4em] uppercase text-secondary mb-6">Collector's Status</div>
             <p className="text-xl font-serif italic mb-8">Own a piece of the evolution.</p>
-            <button className="px-12 py-4 border border-white/10 text-[9px] tracking-[0.4em] uppercase hover:bg-white hover:text-bg transition-all duration-500">
+            <button 
+              onClick={() => {
+                navigate(() => {
+                  setPage("store");
+                  setSelectedBook(null);
+                  setSelectedChapter(null);
+                  setMenuOpen(false);
+                });
+              }}
+              className="px-12 py-4 border border-white/10 hover:border-white/40 text-[9px] tracking-[0.4em] uppercase hover:bg-white hover:text-bg transition-all duration-500 cursor-pointer"
+            >
               Enter Storehouse
             </button>
           </div>
@@ -1995,14 +2164,14 @@ export default function Home() {
       {/* View 5: Reading View (Chapter Mode) */}
       {page === "book" && selectedBook && selectedChapter && (
         <section 
-          className={`pt-20 sm:pt-36 pb-36 sm:pb-48 px-3.5 sm:px-6 fade-in transition-all duration-500 ${
+          className={`pt-16 sm:pt-32 pb-44 sm:pb-56 px-4 sm:px-8 max-w-3xl mx-auto fade-in transition-all duration-500 pb-[calc(max(11rem,env(safe-area-inset-bottom,0px)+9rem))] ${
             zenMode ? 'pt-8 sm:pt-14' : ''
           }`}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
           <div className="book-container">
-            <header className="mb-12 sm:mb-20 text-center">
+            <header className="mb-10 sm:mb-20 text-center">
               <div className="text-[10px] tracking-[0.3em] text-secondary mb-3 uppercase flex items-center justify-center gap-2">
                 <span>{selectedChapter.label}</span>
                 {getChapterStats() && (
@@ -2012,7 +2181,7 @@ export default function Home() {
                   </>
                 )}
               </div>
-              <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif italic leading-tight px-2">
+              <h1 className="text-2xl sm:text-4xl md:text-5xl font-serif italic leading-tight px-1">
                 {selectedChapter.title}
               </h1>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-4">
@@ -2047,9 +2216,29 @@ export default function Home() {
               }`}
             >
               {selectedChapter.epigraph && (
-                <div className="text-secondary italic text-center mb-16 px-8 leading-relaxed">
+                <div className="text-secondary italic text-center mb-10 sm:mb-16 px-4 sm:px-8 leading-relaxed text-sm sm:text-base">
                   {"\u201C"}{selectedChapter.epigraph}{"\u201D"}
                 </div>
+              )}
+
+              {/* Chapter Illustration — styled as an elegant framed book plate */}
+              {selectedChapter.illustration && (
+                <figure className="my-8 sm:my-14 mx-auto max-w-2xl px-0">
+                  <div className="relative rounded-xl overflow-hidden border border-white/15 bg-[#0d0d0d] shadow-[0_12px_36px_rgba(0,0,0,0.8)]">
+                    <img
+                      src={selectedChapter.illustration}
+                      alt={selectedChapter.illustrationCaption || selectedChapter.title}
+                      className="w-full object-cover grayscale brightness-[0.95] contrast-105 hover:brightness-100 transition-all duration-700 block"
+                      style={{ maxHeight: '440px', objectPosition: 'center top' }}
+                    />
+                    <div className="absolute inset-0 pointer-events-none rounded-xl ring-1 ring-inset ring-white/10" />
+                  </div>
+                  {selectedChapter.illustrationCaption && (
+                    <figcaption className="mt-3.5 px-3 text-center text-[10px] sm:text-xs tracking-[0.2em] sm:tracking-[0.25em] uppercase text-emerald-400/90 font-mono font-medium leading-relaxed">
+                      {selectedChapter.illustrationCaption}
+                    </figcaption>
+                  )}
+                </figure>
               )}
 
               <div className="space-y-10">
@@ -2122,6 +2311,25 @@ export default function Home() {
                             <div className="text-[9px] tracking-[0.2em] text-secondary/40 uppercase">Mumbai {"\u00B7"} 2026</div>
                           </div>
                         </div>
+                      )
+                    }
+                    if (block.type === "illustration") {
+                      return (
+                        <figure key={t} className="my-12 -mx-4 sm:mx-0">
+                          <div className="border border-white/[0.06] overflow-hidden rounded-sm">
+                            <img
+                              src={block.src}
+                              alt={block.caption || ""}
+                              className="w-full object-cover grayscale brightness-[0.92] contrast-105"
+                              style={{ maxHeight: '380px' }}
+                            />
+                          </div>
+                          {block.caption && (
+                            <figcaption className="mt-3 text-center text-[9px] tracking-[0.25em] uppercase text-secondary/50 font-mono italic">
+                              {block.caption}
+                            </figcaption>
+                          )}
+                        </figure>
                       )
                     }
                     return null
@@ -2630,6 +2838,14 @@ export default function Home() {
                       >
                         {"\u2713"} Artifact Secured
                       </button>
+                    ) : product.paymentLink && product.paymentLink.includes('amazon') ? (
+                      <button 
+                        onClick={() => handleOrderProduct(product)}
+                        className="w-full py-4 border border-amber-500/30 hover:border-amber-500/60 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 rounded-sm text-[10px] tracking-[0.3em] uppercase transition-all duration-300 font-medium flex items-center justify-center gap-2"
+                      >
+                        <span>Buy on Amazon</span>
+                        <span className="font-mono text-xs">↗</span>
+                      </button>
                     ) : (
                       <button 
                         onClick={() => handleOrderProduct(product)}
@@ -2664,8 +2880,8 @@ export default function Home() {
               onClick={() => setApkModalOpen(true)}
               className="hover:text-white transition-colors flex items-center gap-1.5 font-mono text-emerald-400 font-medium"
             >
-              <span>⤓</span>
-              <span>Get App (.APK)</span>
+              <span>📲</span>
+              <span>Add to Home Screen</span>
             </button>
             <a href="https://github.com/habibixyz/Absconded" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">GitHub</a>
             <a href="https://x.com/ritmir11" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">Twitter</a>
@@ -2990,24 +3206,24 @@ export default function Home() {
         </div>
       )}
 
-      {/* Mobile App Download & Install Modal */}
+      {/* Add to Home Screen & PWA Web App Guide Modal */}
       {apkModalOpen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md fade-in">
           <div 
-            className="relative w-full max-w-lg bg-[#0a0a0a] border border-white/10 rounded-xl p-6 sm:p-8 text-text shadow-[0_16px_48px_rgba(0,0,0,0.9)] overflow-hidden"
+            className="relative w-full max-w-lg bg-[#0a0a0a] border border-white/10 rounded-2xl p-6 sm:p-8 text-text shadow-[0_16px_48px_rgba(0,0,0,0.9)] overflow-hidden max-h-[90vh] overflow-y-auto"
             data-drawer-open="true"
           >
             {/* Ambient subtle glow */}
-            <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute top-0 right-0 w-48 h-48 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
 
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-black border border-white/15 flex items-center justify-center font-mono text-sm text-white font-bold">
-                  V
+                  📲
                 </div>
                 <div>
-                  <h3 className="text-sm font-serif italic text-white tracking-wide">Absconded Mobile</h3>
-                  <p className="text-[9px] font-mono tracking-widest uppercase text-secondary">Android & iOS Edition</p>
+                  <h3 className="text-sm sm:text-base font-serif italic text-white tracking-wide">Add to Home Screen</h3>
+                  <p className="text-[9px] font-mono tracking-widest uppercase text-secondary">Instant OLED Web App</p>
                 </div>
               </div>
               <button 
@@ -3015,63 +3231,75 @@ export default function Home() {
                 data-drawer-close="true"
                 aria-label="Close"
                 onClick={() => setApkModalOpen(false)}
-                className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center text-secondary hover:text-white hover:border-white/30 transition-all"
+                className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center text-secondary hover:text-white hover:border-white/30 transition-all cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <div className="mt-6 space-y-6">
-              {/* Android Card */}
-              <div className="border border-white/10 rounded-lg p-4 bg-white/[0.02] space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-base">🤖</span>
-                    <span className="text-xs font-mono font-semibold tracking-wider text-white uppercase">Android Direct APK</span>
-                  </div>
-                  <span className="text-[8px] font-mono tracking-widest uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                    Latest Build v1.0.4
-                  </span>
+            <div className="mt-6 space-y-4">
+              {/* Copy URL Card */}
+              <div className="border border-white/10 rounded-xl p-3.5 bg-white/[0.02] flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-xs text-secondary shrink-0 font-mono">🔗</span>
+                  <span className="text-xs font-mono text-white/90 truncate select-all">https://vyrm.space</span>
                 </div>
-                <p className="text-xs text-secondary/80 leading-relaxed font-sans">
-                  Download the standalone Android package file (.apk) directly to your device for OLED dark reading, haptic feedback, and offline support.
-                </p>
-                <a
-                  href="/absconded.apk"
-                  download="absconded.apk"
-                  className="flex items-center justify-center gap-2 w-full py-3 bg-white text-black hover:bg-white/90 rounded-md text-[10px] tracking-[0.25em] uppercase font-bold transition-all duration-200 active:scale-95 shadow-md"
+                <button
+                  onClick={handleCopyAppUrl}
+                  className={`px-3 py-1.5 rounded-lg text-[9px] font-mono tracking-widest uppercase transition-all shrink-0 font-semibold cursor-pointer border ${
+                    copiedAppUrl
+                      ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
+                      : 'bg-white/10 hover:bg-white/20 text-white border-white/20'
+                  }`}
                 >
-                  <span>⤓</span>
-                  <span>Download APK (Direct)</span>
-                </a>
-                <div className="text-[9px] text-secondary/60 font-mono space-y-1 pt-1">
-                  <p>1. Tap Download APK & confirm download prompt.</p>
-                  <p>2. Open the downloaded file and choose <span className="text-white/80">Install</span>.</p>
-                </div>
+                  {copiedAppUrl ? '✓ Copied!' : 'Copy Link'}
+                </button>
               </div>
 
               {/* iOS / iPhone Card */}
-              <div className="border border-white/5 rounded-lg p-4 bg-white/[0.01] space-y-2">
+              <div className="border border-white/10 rounded-xl p-4 bg-white/[0.02] space-y-2">
                 <div className="flex items-center gap-2">
                   <span className="text-base">🍏</span>
-                  <span className="text-xs font-mono font-semibold tracking-wider text-white/90 uppercase">iPhone & iPad (Instant App)</span>
+                  <span className="text-xs font-mono font-semibold tracking-wider text-white uppercase">iPhone & iPad (Safari)</span>
                 </div>
-                <p className="text-xs text-secondary/80 leading-relaxed">
-                  No App Store download required. Open <span className="text-white">vyrm.space</span> in Safari, tap the <span className="text-white">Share</span> button, then select <span className="text-white font-medium">"Add to Home Screen"</span> for full-screen OLED reading.
-                </p>
+                <ol className="text-xs text-secondary/90 space-y-1.5 pl-4 list-decimal leading-relaxed font-sans">
+                  <li>Open <span className="text-white font-mono">vyrm.space</span> in Safari.</li>
+                  <li>Tap the <span className="text-white font-medium">Share</span> icon (<span className="font-mono text-white">⬆️</span>) at the bottom.</li>
+                  <li>Scroll down and select <span className="text-white font-semibold">"Add to Home Screen"</span>.</li>
+                  <li>Tap <span className="text-white font-semibold">Add</span> for a standalone OLED reader app!</li>
+                </ol>
+              </div>
+
+              {/* Android Card */}
+              <div className="border border-white/10 rounded-xl p-4 bg-white/[0.02] space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-base">🤖</span>
+                  <span className="text-xs font-mono font-semibold tracking-wider text-white uppercase">Android (Chrome / Brave / Edge)</span>
+                </div>
+                <ol className="text-xs text-secondary/90 space-y-1.5 pl-4 list-decimal leading-relaxed font-sans">
+                  <li>Open <span className="text-white font-mono">vyrm.space</span> in Chrome.</li>
+                  <li>Tap the <span className="text-white font-medium">menu (⋮)</span> in the top-right corner.</li>
+                  <li>Tap <span className="text-white font-semibold">"Install App"</span> or <span className="text-white font-semibold">"Add to Home screen"</span>.</li>
+                  <li>Enjoy offline caching and distraction-free OLED dark mode!</li>
+                </ol>
+              </div>
+
+              {/* Desktop Card */}
+              <div className="border border-white/5 rounded-xl p-3 bg-white/[0.01] flex items-center justify-between gap-3 text-xs text-secondary/70 font-sans">
+                <div className="flex items-center gap-2">
+                  <span>💻</span>
+                  <span><strong>Desktop:</strong> Click the <strong>Install</strong> icon (⊕) in the browser address bar.</span>
+                </div>
               </div>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-[8px] font-mono tracking-widest text-secondary/50 uppercase">
-              <span>Pure Client-Side Private</span>
-              <span>Scriptorium by VYRM</span>
+            <div className="mt-5 pt-3 border-t border-white/5 flex items-center justify-between text-[8px] font-mono tracking-widest text-secondary/50 uppercase">
+              <span>Zero App Store Downloads Needed</span>
+              <span>100% Free · Private Storage</span>
             </div>
           </div>
         </div>
       )}
-
-
-
 
       {/* Global Floating Scroll To Top Button */}
       <button

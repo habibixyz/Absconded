@@ -348,15 +348,26 @@ body {
   font-family: 'Playfair Display', 'Lora', serif !important;
 }
 
-/* Enhanced drop-cap with Playfair Display */
+/* Enhanced responsive drop-cap with Playfair Display */
 .drop-cap::first-letter {
+  float: left;
+  margin-right: 0.5rem;
+  margin-top: 0.1rem;
   font-family: 'Playfair Display', serif;
-  font-size: 4.5rem;
+  font-size: 3rem;
   font-weight: 600;
   font-style: italic;
-  line-height: 0.8;
+  line-height: 0.85;
   color: var(--accent);
-  opacity: 0.9;
+  opacity: 0.95;
+}
+
+@media (min-width: 640px) {
+  .drop-cap::first-letter {
+    font-size: 4.25rem;
+    margin-right: 0.75rem;
+    margin-top: 0.2rem;
+  }
 }
 
 /* ── Premium Ambient Background ── */

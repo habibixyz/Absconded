@@ -24,6 +24,10 @@
       <image:loc>https://vyrm.space/mask-cover.png</image:loc>
       <image:title>The Mask Beneath — Cyber Thriller</image:title>
     </image:image>
+    <image:image>
+      <image:loc>https://vyrm.space/build-log-cover.jpg</image:loc>
+      <image:title>The Build Log: Notes on Becoming an AI-Native Builder — by Tanvir Khan</image:title>
+    </image:image>
   </url>
 
   <!-- The Universal Reader (Classics & EPUB Importer) -->

@@ -1177,15 +1177,15 @@ export default function ReaderHUD({
       <nav 
         aria-label="Reader Controls"
         style={{
-          bottom: 'calc(max(0.75rem, env(safe-area-inset-bottom, 0px)) + 0.5rem)'
+          bottom: 'calc(max(0.75rem, env(safe-area-inset-bottom, 0px)) + 0.25rem)'
         }}
-        className={`fixed left-1/2 -translate-x-1/2 z-[60] flex items-center gap-1 sm:gap-2 px-3.5 sm:px-5 py-1.5 rounded-full bg-[#0a0a0a]/95 border border-white/20 shadow-[0_12px_40px_rgba(0,0,0,0.95)] backdrop-blur-2xl select-none max-w-[calc(100vw-1.5rem)] w-auto overflow-x-auto scrollbar-none touch-manipulation whitespace-nowrap transition-all duration-500 ${
+        className={`fixed left-1/2 -translate-x-1/2 z-[60] flex items-center gap-1 sm:gap-2 px-2.5 sm:px-4 py-1.5 rounded-full bg-[#0a0a0a]/95 border border-white/20 shadow-[0_12px_40px_rgba(0,0,0,0.95)] backdrop-blur-2xl select-none max-w-[calc(100vw-1rem)] w-auto overflow-x-auto scrollbar-none touch-manipulation whitespace-nowrap transition-all duration-500 ${
           zenMode ? 'opacity-0 pointer-events-none scale-95 translate-y-4' : 'opacity-100 scale-100 translate-y-0'
         }`}
       >
         {/* Dynamic Time Remaining */}
         <div 
-          className="flex items-center gap-1.5 px-2 py-1 text-[8px] sm:text-[9px] font-mono tracking-[0.15em] sm:tracking-[0.2em] text-secondary/80 uppercase border-r border-white/10 shrink-0"
+          className="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2 py-1 text-[8px] sm:text-[9px] font-mono tracking-[0.15em] sm:tracking-[0.2em] text-secondary/80 uppercase border-r border-white/10 shrink-0"
           title={`Chapter scroll progress: ${scrollPercent}%`}
         >
           <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
@@ -1251,7 +1251,7 @@ export default function ReaderHUD({
               </button>
               <button
                 onClick={cycleSpeechRate}
-                className="px-1.5 py-0.5 text-[8px] font-mono text-secondary hover:text-white uppercase tracking-wider rounded border border-white/10 min-h-[26px]"
+                className="hidden sm:inline-block px-1.5 py-0.5 text-[8px] font-mono text-secondary hover:text-white uppercase tracking-wider rounded border border-white/10 min-h-[26px]"
                 title="Change playback speed"
               >
                 {speechRate}x
@@ -1289,10 +1289,10 @@ export default function ReaderHUD({
               </span>
               <button
                 onClick={stopAmbient}
-                className="px-2 py-0.5 rounded text-[8px] font-mono uppercase tracking-[0.15em] border border-red-500/40 bg-red-500/15 text-red-300 hover:bg-red-500/25 transition-all font-bold min-h-[26px]"
+                className="px-1.5 sm:px-2 py-0.5 rounded text-[8px] font-mono uppercase tracking-[0.15em] border border-red-500/40 bg-red-500/15 text-red-300 hover:bg-red-500/25 transition-all font-bold min-h-[26px]"
                 title="Turn Off Ambient Noise"
               >
-                STOP
+                OFF
               </button>
             </div>
           ) : (
@@ -1306,14 +1306,6 @@ export default function ReaderHUD({
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
                 </svg>
                 <span>RAIN</span>
-              </button>
-
-              <button
-                onClick={() => startAmbient('deep')}
-                className="hidden xl:flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] text-secondary hover:text-white hover:bg-white/5 transition-all min-h-[30px]"
-                title="Play Deep Focus Hum"
-              >
-                <span>HUM</span>
               </button>
             </>
           )}
@@ -1334,25 +1326,24 @@ export default function ReaderHUD({
           </button>
         )}
 
-        {/* Bionic Mode Quick Toggle */}
+        {/* Bionic Mode Quick Toggle — shown on desktop/tablet, mobile accessible in Aa */}
         <button
           onClick={() => setBionic(!bionic)}
-          className={`px-2 sm:px-2.5 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all border shrink-0 min-h-[30px] ${
+          className={`hidden md:flex px-2 sm:px-2.5 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all border shrink-0 min-h-[30px] ${
             bionic
               ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-semibold'
               : 'border-transparent text-secondary hover:text-white hover:bg-white/5'
           }`}
           title="Toggle Bionic Reading Mode"
         >
-          <span className="md:hidden">BIO</span>
-          <span className="hidden md:inline">BIONIC</span>
+          <span>BIONIC</span>
         </button>
 
         {/* Highlights & Notes Drawer Toggle */}
         {onOpenHighlights && (
           <button
             onClick={onOpenHighlights}
-            className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all border shrink-0 min-h-[30px] ${
+            className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all border shrink-0 min-h-[30px] ${
               highlightsCount > 0
                 ? 'border-amber-500/40 bg-amber-500/15 text-amber-400 font-semibold shadow-[0_0_12px_rgba(245,158,11,0.15)]'
                 : 'border-transparent text-secondary hover:text-white hover:bg-white/5'
@@ -1362,37 +1353,36 @@ export default function ReaderHUD({
             <svg className="w-2.5 h-2.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
             </svg>
-            <span>NOTES{highlightsCount > 0 ? ` (${highlightsCount})` : ''}</span>
+            <span className="hidden sm:inline">NOTES</span>
+            {highlightsCount > 0 && <span className="text-amber-400 font-bold">({highlightsCount})</span>}
           </button>
         )}
-
-
 
         {/* Typography / Settings (Aa) */}
         <button
           onClick={() => setSettingsOpen(!settingsOpen)}
-          className={`flex items-center justify-center px-2.5 sm:px-3 py-1 rounded-full text-[10px] font-serif font-bold uppercase transition-all border shrink-0 min-h-[30px] ${
+          className={`flex items-center justify-center px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-serif font-bold uppercase transition-all border shrink-0 min-h-[30px] ${
             settingsOpen
               ? 'border-white/40 bg-white/10 text-white'
               : 'border-transparent text-secondary hover:text-white hover:bg-white/5'
           }`}
-          title="Typography & Appearance"
+          title="Typography & Appearance (Font size, Bionic, Line height)"
         >
           <span>Aa</span>
         </button>
 
-        {/* Share Button */}
+        {/* Share Button (desktop/tablet) */}
         {onShare && (
           <button
             onClick={onShare}
-            className="flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all border border-transparent text-secondary hover:text-white hover:bg-white/5 shrink-0 min-h-[30px]"
+            className="hidden sm:flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all border border-transparent text-secondary hover:text-white hover:bg-white/5 shrink-0 min-h-[30px]"
             title="Share Chapter / Manuscript"
             aria-label="Share"
           >
             <svg className="w-2.5 h-2.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
             </svg>
-            <span className="hidden xs:inline sm:inline">SHARE</span>
+            <span>SHARE</span>
           </button>
         )}
       </nav>

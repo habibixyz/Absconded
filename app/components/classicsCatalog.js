@@ -77,21 +77,6 @@ export const CLASSICS_CATALOG = [
     keyQuote: "Your diamonds are not in far distant mountains or in yonder seas; they are in your own backyard."
   },
   {
-    id: "gutenberg-2680",
-    gutenbergId: 2680,
-    title: "Meditations",
-    author: "Marcus Aurelius",
-    category: "success",
-    year: "c. 180 AD / Trans. 1862",
-    coverImage: "https://www.gutenberg.org/cache/epub/2680/pg2680.cover.medium.jpg",
-    description: "The private spiritual journal of the Roman Emperor. The ultimate Stoic manual for emotional invulnerability, mental clarity under stress, and relentless duty.",
-    readingTime: "4 hrs",
-    coverTag: "Stoic Fortitude",
-    edition: "George Long Translation",
-    credits: "Translated by George Long, M.A. Published by George Bell & Sons, London. Preserved in the Public Domain.",
-    keyQuote: "You have power over your mind - not outside events. Realize this, and you will find strength."
-  },
-  {
     id: "gutenberg-17405",
     gutenbergId: 17405,
     title: "The Art of War",
@@ -423,10 +408,14 @@ export const CLASSICS_CATALOG = [
     title: "Meditations",
     author: "Marcus Aurelius",
     category: "philosophy",
-    year: "180 AD",
-    description: "Private stoic journal entries by the Roman Emperor on mental sovereignty, duty, and emotional resilience.",
-    readingTime: "2.5 hrs",
-    coverTag: "Stoic Sovereign"
+    year: "c. 180 AD / Trans. 1862",
+    coverImage: "https://www.gutenberg.org/cache/epub/2680/pg2680.cover.medium.jpg",
+    description: "The private spiritual journal of the Roman Emperor. The ultimate Stoic manual for emotional invulnerability, mental clarity under stress, and relentless duty.",
+    readingTime: "4 hrs",
+    coverTag: "Stoic Sovereign",
+    edition: "George Long Translation",
+    credits: "Translated by George Long, M.A. Published by George Bell & Sons, London. Preserved in the Public Domain.",
+    keyQuote: "You have power over your mind - not outside events. Realize this, and you will find strength."
   },
   {
     id: "gutenberg-56075",

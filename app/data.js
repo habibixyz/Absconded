@@ -7056,5 +7056,333 @@ export const books = [
       ]
     }
   ]
-}
+},
+  {
+    "id": "build-log",
+    "type": "manuscript",
+    "coverImage": "/build-log-cover.jpg",
+    "title": "The Build Log",
+    "subtitle": "Notes on Becoming an AI-Native Builder",
+    "author": "Tanvir Khan",
+    "coverQuote": "\"No CS degree. No team. No salary since 2022. Eight products shipped. Still going.\"",
+    "readingTime": "18 min",
+    "description": "Ten entries from someone who left corporate Mumbai in 2022 and has been building solo with AI ever since — honestly, inconsistently, and without a safety net.",
+    "sections": [
+      {
+        "id": "build-log-note",
+        "number": 0,
+        "label": "A Note",
+        "title": "Before You Read",
+        "epigraph": "This is not a highlight reel.",
+        "content": [
+          {
+            "type": "p",
+            "text": "Eight products, shipped solo, since early 2024. No CS degree, no team, no one to call when something breaks at 2am except yourself and a chat window."
+          },
+          {
+            "type": "p",
+            "text": "What I had was Claude, ChatGPT, Codex, and a decade of retail discipline that taught me how to watch a number until it told the truth. Turns out that's enough. Barely, sometimes. But enough."
+          },
+          {
+            "type": "pull",
+            "text": "This is not a highlight reel. It's what actually happened."
+          },
+          {
+            "type": "p",
+            "text": "Seven entries from the log — the fill rate years, the break, the first real prompt, the wallet, the feed, the signal, and the ledger it all adds up to. Each one earned its own page."
+          },
+          {
+            "type": "p",
+            "text": "I'm still in the middle of it. That's the part most build logs leave out."
+          }
+        ]
+      },
+      {
+        "id": "build-log-01",
+        "number": 1,
+        "label": "Entry 01",
+        "title": "The Absconding",
+        "epigraph": "2012 — 2022. A decade of exits.",
+        "illustration": "/build-log-ch1.jpg",
+        "illustrationCaption": "The apron stays. The person walks.",
+        "content": [
+          {
+            "type": "p",
+            "text": "Hotel Chef, three months, then gone. I graduated in 2012 with a hospitality degree and lasted one season in a kitchen before I walked out. Not fired. Not made redundant. I just left — the way you leave when something doesn't fit and you can't explain why, not even to yourself."
+          },
+          {
+            "type": "p",
+            "text": "Fasos. Starbucks. A cafe that doesn't make it onto any resume because I don't even remember what it was called. Each one shorter than the last. Every morning on those commutes I felt it — a dull pain sitting somewhere between my chest and my stomach. What am I doing here. Why am I still doing this. I didn't have answers. I just had the local train and another shift starting in forty minutes."
+          },
+          {
+            "type": "pull",
+            "text": "I wasn't failing to find the right job. I was looking for something none of them were — and I didn't have a word for it yet."
+          },
+          {
+            "type": "p",
+            "text": "Godrej Nature's Basket held me eleven months — my longest run at that point — and then I absconded that too. My uncle told me he could get me a position in Saudi Arabia. I believed him enough to quit a stable role. I worked a month in his office, waiting for the thing he'd promised to become real. It didn't."
+          },
+          {
+            "type": "p",
+            "text": "Then nothing, for a while. No income, no plan. Just the very specific silence of being twenty-something and jobless in Mumbai, with no one left to blame but the version of yourself that trusted too easily."
+          }
+        ]
+      },
+      {
+        "id": "build-log-02",
+        "number": 2,
+        "label": "Entry 02",
+        "title": "The Return",
+        "epigraph": "2017 — 2019. Coming back.",
+        "illustration": "/build-log-ch2.jpg",
+        "illustrationCaption": "Hands on a desk again. Cautious this time.",
+        "content": [
+          {
+            "type": "p",
+            "text": "You learn something from being broke that you can't learn any other way. It makes you take work seriously again — even work you know you'll eventually leave."
+          },
+          {
+            "type": "p",
+            "text": "Damul Trading first, then VS Logistics. Category operations, stock performance, replenishment cycles. The same muscles I'd used at Godrej, rebuilt from scratch because I'd let them sit too long. I didn't love the work. But I showed up properly this time, because I knew what the alternative felt like."
+          },
+          {
+            "type": "p",
+            "text": "Then Nykaa, in 2019. This one I stayed inside the longest — three years, sourcing for MAC, Kama Ayurveda, and Forest Essentials — until I absconded from that too, in 2022."
+          },
+          {
+            "type": "pull",
+            "text": "I still don't fully know why I keep running. I've stopped needing to know before I let myself do it."
+          }
+        ]
+      },
+      {
+        "id": "build-log-03",
+        "number": 3,
+        "label": "Entry 03",
+        "title": "The Fill Rate",
+        "epigraph": "2019 — 2022. Nykaa, Mumbai.",
+        "illustration": "/build-log-ch3.jpg",
+        "illustrationCaption": "One person. A warehouse that never stops.",
+        "content": [
+          {
+            "type": "p",
+            "text": "Fill rate above ninety-five percent. That was the number I lived inside for three years — sourcing MAC, Kama Ayurveda, Forest Essentials, keeping shelves stocked across a country that never stopped ordering."
+          },
+          {
+            "type": "p",
+            "text": "I got good at it. Forecasting demand, negotiating vendor terms, chasing a container through customs at midnight so a warehouse in Bhiwandi didn't go dark. I knew which distributors would pick up at 11pm and which ones needed three follow-ups before they moved. I knew the numbers before the system updated them."
+          },
+          {
+            "type": "pull",
+            "text": "Nobody tells you that discipline is portable. That the same instinct which keeps a supply chain from breaking is the exact instinct that ships software."
+          },
+          {
+            "type": "p",
+            "text": "I didn't know that yet. I just knew the grid of boxes on my spreadsheet was starting to feel like a cage I had built myself, one clean formula at a time. The train ride every morning — two hours each way — was the only part of the day where I wasn't performing competence for someone else."
+          },
+          {
+            "type": "p",
+            "text": "I thought on those trains. A lot. About what else I could do. About whether I was too deep in to leave. About what it would take."
+          }
+        ]
+      },
+      {
+        "id": "build-log-04",
+        "number": 4,
+        "label": "Entry 04",
+        "title": "The Break",
+        "epigraph": "Early 2024. The folder opens.",
+        "illustration": "/build-log-ch4.jpg",
+        "illustrationCaption": "A blank screen. A cursor. A decision.",
+        "content": [
+          {
+            "type": "p",
+            "text": "There was no dramatic resignation. No farewell email, no stage, no speech. Just a quiet decision — the next fill rate report could be someone else's problem."
+          },
+          {
+            "type": "p",
+            "text": "I want to be honest about what came after that. It's now 2026. I haven't had a traditional job since 2022. The money has been inconsistent in a way that is genuinely hard — not the kind of inconsistency that makes for a good story at a conference, but the kind that makes you check your balance before buying anything."
+          },
+          {
+            "type": "pull",
+            "text": "I still believe I will make it. I don't know how to explain that with more precision than that. I just do."
+          },
+          {
+            "type": "p",
+            "text": "What I had going into 2024 was not qualifications. I didn't have a CS degree or a GitHub full of side projects. What I had was eight years of knowing how to get something built and delivered under real constraints — and a growing suspicion that AI tools had just crossed the line where that was enough."
+          },
+          {
+            "type": "p",
+            "text": "I opened a blank folder. I opened Claude. I didn't close either one for a long time."
+          }
+        ]
+      },
+      {
+        "id": "build-log-05",
+        "number": 5,
+        "label": "Entry 05",
+        "title": "The First Prompt",
+        "epigraph": "The first shipped product.",
+        "illustration": "/build-log-ch5.jpg",
+        "illustrationCaption": "2am. The screen answers back.",
+        "content": [
+          {
+            "type": "p",
+            "text": "The first useful thing I ever built wasn't clever. It was small, ugly in places, and it worked. That mattered more than I expected."
+          },
+          {
+            "type": "p",
+            "text": "What I learned fast: prompting well is not typing a request and hoping something good comes out. It's architecture before code — deciding what the thing actually is, breaking it into pieces small enough that a model can hold each one fully, then stitching the pieces back into something coherent."
+          },
+          {
+            "type": "p",
+            "text": "Debugging stopped being a solo grind through Stack Overflow tabs at 2am. It became a conversation. A weird, sometimes frustrating conversation with something that was very fast and very literal — but a conversation."
+          },
+          {
+            "type": "pull",
+            "text": "By the third product, I stopped thinking of Claude as a tool I used. It was closer to a collaborator who never needed sleep and didn't care that I had no degree."
+          },
+          {
+            "type": "p",
+            "text": "I was the only one who knew what we were actually trying to build. That turned out to be the important part."
+          }
+        ]
+      },
+      {
+        "id": "build-log-06",
+        "number": 6,
+        "label": "Entry 06",
+        "title": "The Wallet",
+        "epigraph": "Solchat.fun — Solana.",
+        "illustration": "/build-log-ch6.jpg",
+        "illustrationCaption": "No email. No password. Just a signature.",
+        "content": [
+          {
+            "type": "p",
+            "text": "The first time I wired a Solana wallet into an app as the login itself — no email, no password, just a cryptographic signature proving you are who your key says you are — something clicked about what identity even means on the internet."
+          },
+          {
+            "type": "p",
+            "text": "Solchat was a pay-to-talk global chat protocol. Small, strange, real. Real-time messaging over Supabase, wallet-based identity over Solana, a frontend that had to feel instant or nobody would trust it."
+          },
+          {
+            "type": "p",
+            "text": "I was learning on-chain programming and React realtime patterns in the same week — not because I planned it that way, but because the product didn't care which lesson came first. It needed both. So I learned both."
+          },
+          {
+            "type": "pull",
+            "text": "This was the moment building stopped feeling like assembling someone else's tutorial. It started feeling like actually knowing something."
+          }
+        ]
+      },
+      {
+        "id": "build-log-07",
+        "number": 7,
+        "label": "Entry 07",
+        "title": "The Feed",
+        "epigraph": "GoalRush — live football intelligence.",
+        "illustration": "/build-log-ch7.jpg",
+        "illustrationCaption": "A live feed cannot be late.",
+        "content": [
+          {
+            "type": "p",
+            "text": "GoalRush paired a Uniswap V4 prediction hook with a real-time football intelligence server — live data feeds, WebSocket connections that couldn't drop, AI agents reading the match as it happened and turning it into signal fast enough to matter."
+          },
+          {
+            "type": "p",
+            "text": "There is a specific kind of pressure in real-time systems that batch work never teaches you. A report can be late. Nobody dies. A live feed cannot be late — or it isn't a live feed anymore, it's just delayed information wearing the wrong label."
+          },
+          {
+            "type": "pull",
+            "text": "I learned to design for the moment a connection drops mid-match, not just the moment everything works."
+          },
+          {
+            "type": "p",
+            "text": "It was the closest thing to the old warehouse floor I'd found yet. A system under real load, with real stakes, whether or not anyone's watching. The supply chain instinct had found a new grid."
+          }
+        ]
+      },
+      {
+        "id": "build-log-08",
+        "number": 8,
+        "label": "Entry 08",
+        "title": "The Signal",
+        "epigraph": "Noor Quran Reader — semantic search.",
+        "illustration": "/build-log-ch8.jpg",
+        "illustrationCaption": "Some builds are for whoever needed them to exist.",
+        "content": [
+          {
+            "type": "p",
+            "text": "Not every product needed to be loud. Noor Quran Reader is quiet by design — a distraction-free reading space with translation controls, audio recitation, and semantic search that lets someone ask a question in plain language and find where the text actually speaks to it."
+          },
+          {
+            "type": "p",
+            "text": "Building search that understands meaning instead of just matching keywords taught me something about my own process, too. Most of what I'd built until then was about speed — ship it, connect it, make it real-time. This one was about care. Slowing the interface down until reading felt like the point again."
+          },
+          {
+            "type": "pull",
+            "text": "Some builds are for the market. This one was for whoever needed it to exist."
+          }
+        ]
+      },
+      {
+        "id": "build-log-09",
+        "number": 9,
+        "label": "Entry 09",
+        "title": "The Anchor",
+        "epigraph": "Now. A daughter, almost three.",
+        "illustration": "/build-log-ch9.jpg",
+        "illustrationCaption": "She doesn't care what I shipped this week.",
+        "content": [
+          {
+            "type": "p",
+            "text": "None of the running stopped because of a plan. It slowed because of a person who is almost three years old and doesn't care what I shipped this week or what my bank balance looks like."
+          },
+          {
+            "type": "p",
+            "text": "Right now the work looks different than a resume would say. Most days involve crypto and trading — reading charts, managing risk, watching markets the way I once watched fill rates, except the stakes are mine alone now. The building continues alongside it, not instead of it."
+          },
+          {
+            "type": "p",
+            "text": "I am still struggling. I want to say that plainly because I think most build logs hide it. I don't have stable income. I don't know exactly how the next six months resolve. I trade, I build, I keep going."
+          },
+          {
+            "type": "pull",
+            "text": "My daughter is the first thing in this whole decade that didn't ask me to leave. She's the reason the next absconding — if there is one — has to actually be worth it."
+          }
+        ]
+      },
+      {
+        "id": "build-log-10",
+        "number": 10,
+        "label": "Entry 10",
+        "title": "The Ledger",
+        "epigraph": "Where this leaves off — for now.",
+        "illustration": "/build-log-ch10.jpg",
+        "illustrationCaption": "The last row is blank. That's the point.",
+        "content": [
+          {
+            "type": "p",
+            "text": "Eight products. Web3 protocols, an AI reading app, a chat protocol, a beauty brand, a football intelligence server, digital art, and this book. All shipped solo. Most still live."
+          },
+          {
+            "type": "p",
+            "text": "None of it looks like a normal path, and I've stopped apologizing for that. The retail years taught me to watch a number until it told the truth. The absconding years taught me what I couldn't stay inside. The building years taught me that an AI model, used well, turns one person into something closer to a small team — if you're honest about what you don't know yet, and fast about learning it."
+          },
+          {
+            "type": "p",
+            "text": "The inconsistency is real. The struggle is real. But so is every product that shipped when I had no right to ship it, every problem I figured out alone at 2am with nothing but a terminal window and enough stubbornness to stay."
+          },
+          {
+            "type": "pull",
+            "text": "The ledger doesn't close. It just gets a new entry. This one is next."
+          },
+          {
+            "type": "p",
+            "text": "vyrm.space · github.com/habibixyz · x.com/ritmir11"
+          }
+        ]
+      }
+    ]
+  }
 ];

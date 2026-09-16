@@ -672,9 +672,9 @@ export default function Transcoder({ onOpenBook, theme }) {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {allDisplayBooks.map((book) => (
+                {allDisplayBooks.map((book, idx) => (
                   <div
-                    key={book.id}
+                    key={`${book.id || book.gutenbergId || 'book'}-${idx}`}
                     className="group border border-white/5 hover:border-white/20 rounded-sm bg-white/[0.01] hover:bg-white/[0.02] p-6 sm:p-7 transition-all duration-500 flex flex-col justify-between"
                   >
                     <div>

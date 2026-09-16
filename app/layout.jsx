@@ -1,4 +1,5 @@
 import './globals.css'
+import Script from 'next/script'
 import AppInit from './components/AppInit'
 import { Analytics } from '@vercel/analytics/next'
 
@@ -41,11 +42,11 @@ export const metadata = {
     'public domain books', 'Project Gutenberg reader', 'EPUB reader online',
     'Universal Reader', 'OLED book reader', 'distraction-free reading',
     // Titles
-    'Absconded by Tanvir Khan', 'Tethered manuscript', 'Silent Protocol book',
+    'Absconded by Tanvir Khan', 'The Build Log by Tanvir Khan', 'Tethered manuscript', 'Silent Protocol book',
     'The Room Between Lives', 'The Signal and the Stairs',
     'The Mask Beneath', 'The Trenches memecoin',
     // Topics
-    'builder lifestyle', 'internet entrepreneur', 'crypto builder',
+    'builder lifestyle', 'AI builder', 'AI-native builder', 'internet entrepreneur', 'crypto builder',
     'Mumbai writer', 'cyber thriller', 'AI fiction', 'Web3 essays',
     'success books free', 'mindset books', 'wealth classics',
     'As a Man Thinketh', 'Science of Getting Rich', 'Napoleon Hill',
@@ -271,6 +272,22 @@ const jsonLd = {
       bookFormat: 'https://schema.org/EBook',
       isAccessibleForFree: true,
     },
+    {
+      '@type': 'Book',
+      '@id': `${SITE_URL}/#book-build-log`,
+      name: 'The Build Log: Notes on Becoming an AI-Native Builder',
+      url: `${SITE_URL}/?book=build-log`,
+      image: `${SITE_URL}/build-log-cover.jpg`,
+      author: { '@id': `${SITE_URL}/#person` },
+      publisher: { '@type': 'Organization', name: 'VYRM Press' },
+      datePublished: '2026-09-16',
+      inLanguage: 'en',
+      genre: ['Non-Fiction', 'AI', 'Technology', 'Builder Memoir', 'Entrepreneurship'],
+      description:
+        'Ten raw entries from Tanvir Khan on leaving corporate Mumbai in 2022 to build solo with AI — eight products shipped without a CS degree, team, or safety net.',
+      bookFormat: 'https://schema.org/EBook',
+      isAccessibleForFree: true,
+    },
 
     // 5. BreadcrumbList for key sections
     {
@@ -308,9 +325,10 @@ export default function RootLayout({ children }) {
       className="selection:bg-white/10 selection:text-white"
       style={{ background: '#050505' }}
     >
-      <head>
+      <head suppressHydrationWarning>
         {/* ── Blocking theme script: runs before paint to prevent flash ── */}
         <script
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var t=localStorage.getItem('absconded-theme');if(t==='terminal'){document.documentElement.setAttribute('data-theme','terminal');document.documentElement.style.background='#0a0f0d';}else if(t==='light'){document.documentElement.setAttribute('data-theme','light');document.documentElement.style.background='#f8f5ee';}else{document.documentElement.setAttribute('data-theme','oled');document.documentElement.style.background='#050505';}}catch(e){}})()`,
           }}
@@ -322,13 +340,6 @@ export default function RootLayout({ children }) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
 
-        {/* ── Google AdSense ── */}
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3888734512067703"
-          crossOrigin="anonymous"
-        />
-
         {/* ── Preconnect for performance ── */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -336,6 +347,13 @@ export default function RootLayout({ children }) {
         <link rel="dns-prefetch" href="https://gutendex.com" />
       </head>
       <body className="bg-bg text-text antialiased min-h-screen">
+        {/* ── Google AdSense (Loaded safely via Next.js Script to prevent hydration mismatch) ── */}
+        <Script
+          id="adsense-init"
+          strategy="afterInteractive"
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3888734512067703"
+          crossOrigin="anonymous"
+        />
         <AppInit />
         {children}
         <Analytics />

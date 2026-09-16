@@ -1,0 +1,185 @@
+THE BUILD LOG
+ notes on becoming an ai-native builder
+Tanvir Khan
+A note before you read
+Eight products, shipped solo, since early 2024. No CS
+degree, no team, no roadmap handed down from someone
+else. Just Claude, ChatGPT, Codex, and a decade of
+retail discipline pointed at a keyboard.
+This is not a highlight reel. It is seven entries from
+the log — the fill rate years, the break, the first
+real prompt, the wallet, the feed, the signal, and the
+ledger it all adds up to. Each one earned its own
+page. Each page has a mark, drawn the same way I
+build: minimal, deliberate, one signal at a time.
+ENTRY 01
+THE ABSCONDING
+ 2012 — 2022. A decade of exits.
+Hotel Chef, three months, then gone. I graduated in 2012
+with a hospitality degree and lasted one season in a
+kitchen before I absconded. Not fired, not laid off — I
+just left, the way I'd keep leaving for the next ten
+years.
+Fasos. Starbucks. A cafe that doesn't make it onto any
+resume. Each one shorter than the last. I wasn't looking
+for the right job and failing to find it. I was looking
+for something none of them were, and I didn't have a
+word for it yet.
+Godrej Nature's Basket held me eleven months — my
+longest run so far — then I absconded that too, for
+Future Retail, because my uncle told me he could get me
+a job in Saudi. I believed him enough to quit a stable
+role for a promise. I worked a month in his office
+waiting for it to become real. It didn't.
+Then nothing, for a while. No income, no plan — just the
+particular quiet of being twenty-something and jobless
+in Mumbai, with no one left to blame but the version of
+yourself that trusted too easily.
+ENTRY 02
+THE RETURN
+2017 — 2019. Coming back to work.
+Damul Trading first, then VS Logistics — category
+operations, stock performance, replenishment, the same
+muscles I'd used at Godrej, rebuilt from nothing.
+Jobless teaches you to take work seriously again, even
+work you'll eventually leave.
+Then Nykaa, in 2019. This one I stayed inside the
+longest — three years, sourcing for MAC, Kama Ayurveda,
+and Forest Essentials — until I absconded from that too,
+in 2022.
+I still don't fully know why I keep running. I've
+stopped needing to know before I let myself do it.
+ENTRY 03
+THE FILL RATE
+2019 — 2022. Nykaa, Mumbai.
+Fill rate above ninety-five percent. That was the number
+I lived inside for three years — sourcing MAC, Kama
+Ayurveda, Forest Essentials, keeping shelves stocked
+across a country that never stopped ordering. I got good
+at it. Forecasting demand, negotiating terms, chasing a
+container through customs so a warehouse in Bhiwandi
+didn't go empty.
+Nobody tells you that discipline is portable. That the
+same instinct which keeps a supply chain from breaking —
+watch the numbers, fix the bottleneck, don't ship broken
+— is the exact instinct that ships software. I didn't
+know that yet. I just knew the grid of boxes was
+starting to feel like a cage I'd built myself, one clean
+spreadsheet at a time.
+ENTRY 04
+THE BREAK
+ Early 2024.
+There was no dramatic resignation. No stage, no speech.
+Just a quiet decision that the next fill rate report
+could be someone else's problem.
+I didn't have a computer science degree. I didn't have
+four years of a bootcamp or a GitHub full of side
+projects from college. What I had was eight years of
+knowing how to get something built and delivered under
+real constraints — and a growing suspicion that AI tools
+had just crossed a line where that was enough.
+I opened a blank folder. I opened Claude. I didn't close
+either one for a long time.
+ENTRY 05
+THE FIRST PROMPT
+ The first shipped product.
+The first useful thing I ever built wasn't clever. It
+was small, ugly in places, and it worked. That mattered
+more than I expected.
+What I learned fast: prompting well is not typing a
+request and hoping. It's architecture before code —
+deciding what the thing actually is, breaking it into
+pieces small enough that an AI model can hold each one
+fully, and then stitching the pieces back into something
+coherent. Debugging became a conversation instead of a
+solo grind through Stack Overflow tabs at 2 a.m.
+By the third product, I stopped thinking of Claude and
+Codex as tools I used. They were closer to a dev team of
+one very fast, very literal collaborator — and I was the
+only one who knew what we were actually trying to build.
+ENTRY 06
+THE WALLET
+ Solchat.fun — Solana.
+The first time I wired a Solana wallet into an app as
+the login itself — no email, no password, just a
+signature proving you are who your key says you are —
+something clicked about what "identity" even means on
+the internet.
+Solchat was a pay-to-talk global chat protocol. Small,
+strange, real. Real-time messaging over Supabase,
+wallet-based identity over Solana, a frontend that had
+to feel instant or nobody would trust it. I was learning
+on-chain programming and React realtime patterns in the
+same week, because the product didn't care which lesson
+came first.
+This was the moment building stopped feeling like
+assembling someone else's tutorial and started feeling
+like actually knowing something.
+ENTRY 07
+THE FEED
+GoalRush — live football intelligence.
+GoalRush paired a Uniswap V4 prediction hook with a
+real-time football intelligence server — live data
+feeds, WebSocket connections that couldn't drop, and AI
+agents reading the match as it happened and turning it
+into insight fast enough to matter.
+There is a specific kind of pressure in real-time
+systems that batch work never teaches you. A report can
+be late. A live feed cannot. I learned to design for the
+moment a connection drops mid-match, not just the moment
+everything works.
+It was the closest thing to the old warehouse floor I'd
+found yet — a system that has to hold up in real time,
+with real stakes, whether or not anyone's watching.
+ENTRY 08
+THE SIGNAL
+Noor Quran Reader — semantic search.
+Not every product needed to be loud. Noor Quran Reader
+is quiet by design — a distraction-free reading space
+with translation controls, audio recitation, and
+semantic search that lets someone ask a question in
+plain language and find where the text actually speaks
+to it.
+Building search that understands meaning instead of just
+matching keywords taught me something about my own work,
+too. Most of what I'd built until then was about speed —
+ship it, connect it, make it real-time. This one was
+about care. Slowing the interface down until reading
+felt like the point again, not a means to an end.
+Some builds are for the market. This one was for whoever
+needed it to exist.
+ENTRY 09
+THE ANCHOR
+Now. A daughter, 2.8 years old.
+None of the running stopped because of a plan. It slowed
+because of a person who is two years and eight months
+old and doesn't care what I shipped this week.
+Right now the work looks different than a resume would
+say. Most days are full-time crypto and trading —
+reading charts, managing risk, watching markets the way
+I once watched fill rates, except the stakes are mine
+alone now. The AI-native building continues alongside
+it, not instead of it.
+My daughter is the first thing in this whole decade that
+didn't ask me to leave. She's the reason the next
+absconding, if there is one, has to actually be worth
+it.
+ENTRY 10
+THE LEDGER
+Where this leaves off — for now.
+Eight products. Web3 protocols, an AI reading app, a
+chat protocol, digital art, a beauty brand, and this
+book. All shipped solo. All still live.
+None of it looks like a normal path, and I've stopped
+apologizing for that. The retail years taught me to
+watch a number until it told the truth. The absconding
+years taught me what I couldn't stay inside. The
+building years taught me that an AI model, used well,
+turns one person into something closer to a small team —
+if you're honest about what you don't know yet, and fast
+about learning it.
+The ledger doesn't close. It just gets a new entry. This
+one's next.
+Read more — vyrm.space
+github.com/habibixyz  ·  x.com/ritmir11
+© 2026 Tanvir Khan
