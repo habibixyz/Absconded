@@ -38,11 +38,14 @@ export async function GET(request) {
     }
 
     // Try Gutenberg mirror endpoints server-side (no browser CORS)
+    // cache/epub URL is more reliable and returns plain text consistently
     const urls = [
-      `https://www.gutenberg.org/files/${cleanId}/${cleanId}-0.txt`,
       `https://www.gutenberg.org/cache/epub/${cleanId}/pg${cleanId}.txt`,
-      `https://raw.githubusercontent.com/GITenberg/${cleanId}/master/${cleanId}.txt`
+      `https://www.gutenberg.org/files/${cleanId}/${cleanId}-0.txt`,
+      `https://www.gutenberg.org/files/${cleanId}/${cleanId}.txt`,
     ];
+
+    const isPlainText = (t) => t && !/<html/i.test(t.substring(0, 500)) && !/<!DOCTYPE/i.test(t.substring(0, 200));
 
     let text = "";
     for (const url of urls) {
@@ -50,14 +53,15 @@ export async function GET(request) {
         const res = await fetch(url, {
           headers: {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-            'Accept': 'text/plain,text/html,*/*'
+            'Accept': 'text/plain,*/*'
           },
           next: { revalidate: 86400 } // Cache 24 hours
         });
 
         if (res.ok) {
-          text = await res.text();
-          if (text && text.length > 200) {
+          const candidate = await res.text();
+          if (isPlainText(candidate) && candidate.length > 500) {
+            text = candidate;
             break;
           }
         }

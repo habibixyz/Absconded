@@ -14,6 +14,23 @@ export default function AppInit() {
         window.focus()
       } catch (e) {}
 
+      // Clean up any broken Gutenberg saves (1 section = failed parse)
+      try {
+        const saved = localStorage.getItem("absconded-custom-books")
+        if (saved) {
+          const list = JSON.parse(saved)
+          const cleaned = list.filter(b => {
+            // Keep non-Gutenberg books always; remove Gutenberg books with broken 1-section parses
+            if (!b.id || !b.id.startsWith("gutenberg-")) return true
+            return b.sections && b.sections.length > 1
+          })
+          if (cleaned.length !== list.length) {
+            localStorage.setItem("absconded-custom-books", JSON.stringify(cleaned))
+            console.log(`[AppInit] Cleared ${list.length - cleaned.length} broken Gutenberg book cache(s)`)
+          }
+        }
+      } catch (e) {}
+
       // Register offline Service Worker for caching manuscripts and static assets
       if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
         navigator.serviceWorker

@@ -54,7 +54,7 @@ export default function Transcoder({ onOpenBook, theme }) {
     let list = CLASSICS_CATALOG
 
     if (categoryFilter !== "all") {
-      list = list.filter(item => item.category === categoryFilter)
+      list = list.filter(item => Array.isArray(item.category) ? item.category.includes(categoryFilter) : item.category === categoryFilter)
     }
 
     if (!q) return list
@@ -218,27 +218,30 @@ export default function Transcoder({ onOpenBook, theme }) {
       return false
     }
 
-    // Identify front-matter boilerplate (publisher info, prices, TOC listings)
+    // Identify front-matter boilerplate (publisher info, prices, explicit TOC page listings)
     const isJunkLine = (p) => {
       if (p.length < 3) return true
       if (isTOCParagraph(p)) return true
       if (/^(PRICE|PUBLISHED BY|COPYRIGHT|PRINTED IN|NEW YORK|LONDON|BOSTON|HOLYOKE|ALL RIGHTS RESERVED|Produced by|Author of)/i.test(p)) return true
-      if (/^BY\s+[A-Z\s\.]+$/i.test(p)) return true
+      if (/^BY\s+[A-Z\s.]+$/i.test(p)) return true
       if (/^CONTENTS$/i.test(p) || /^TABLE OF CONTENTS$/i.test(p) || /^PAGE$/i.test(p)) return true
-      if (/^(?:[IVXLCDM0-9]+[\.\s]+[A-Z\s,–—\-]+(?:\s+[0-9]+)?)$/i.test(p) && p.length < 80) return true
+      // Only filter TOC-style entries that end with a bare page number (e.g. "I. The Door   12")
+      if (/^(?:[IVXLCDM0-9]+[\.\s]+[A-Z\s,–—\-]+\s+[0-9]{1,4})$/.test(p) && p.length < 80) return true
       return false
     }
 
-    // Locate the actual narrative starting point
+    // Locate the actual narrative starting point — look for the first long paragraph
+    // then walk backwards to include any chapter heading immediately before it
     let startIndex = 0
-    for (let i = 0; i < Math.min(rawParagraphs.length, 40); i++) {
+    for (let i = 0; i < Math.min(rawParagraphs.length, 60); i++) {
       const p = rawParagraphs[i]
       if (p.length > 120 && !isJunkLine(p)) {
-        if (i > 0 && rawParagraphs[i - 1].length < 80 && !isJunkLine(rawParagraphs[i - 1])) {
-          startIndex = i - 1
-        } else {
-          startIndex = i
+        // Walk back to catch a chapter heading that comes right before
+        let back = i - 1
+        while (back >= 0 && rawParagraphs[back].length < 80 && !isJunkLine(rawParagraphs[back])) {
+          back--
         }
+        startIndex = back + 1
         break
       }
     }
@@ -246,18 +249,20 @@ export default function Transcoder({ onOpenBook, theme }) {
     const cleanParagraphs = rawParagraphs.slice(startIndex).filter(p => !isJunkLine(p))
 
     // Chapter heading detection
-    const chapterRegex = /^(?:CHAPTER|Chapter|BOOK|Book|PART|Part|ACT|Act|SECTION|Section|STAVE|Stave)\s+([IVXLCDM0-9]+)?(?:\s*[:.\-—]\s*(.*))?$/i
-    const romanTitleRegex = /^(?:[IVXLCDM0-9]+[\.\s]+)([A-Z\s,–—\-]{3,60})$/
-    const namedSectionRegex = /^(?:FOREWORD|PREFACE|PROLOGUE|INTRODUCTION|EPILOGUE|CONCLUSION|SERENITY|THE EPILOGUE)$/i
+    const chapterRegex = /^(?:CHAPTER|Chapter|BOOK|Book|PART|Part|ACT|Act|SECTION|Section|STAVE|Stave|LETTER|Letter)\s+([IVXLCDM0-9]+)?(?:\s*[:..\-—]\s*(.*))?$/i
+    const romanTitleRegex = /^(?:[IVXLCDM0-9]+[.\s]+)([A-Z][A-Z\s,.:;''"\-—–]+)$/
+    const namedSectionRegex = /^(?:FOREWORD|PREFACE|PROLOGUE|INTRODUCTION|EPILOGUE|CONCLUSION|AFTERWORD|NOTE|DEDICATION|APPENDIX)$/i
 
     const isChapterHeading = (p) => {
-      if (p.length > 80) return false
+      if (p.length > 100) return false
       if (chapterRegex.test(p)) return true
       if (romanTitleRegex.test(p)) return true
       if (namedSectionRegex.test(p)) return true
-      if (p === p.toUpperCase() && p.length >= 4 && p.length <= 55 && /^[A-Z\s,'’\-—–]+$/.test(p)) {
-        const words = p.split(/\s+/).length
-        return words >= 1 && words <= 8
+      // All-caps title line: allow letters, spaces, punctuation like . : , ' - — ( )
+      if (p === p.toUpperCase() && p.length >= 3 && p.length <= 80 && /^[A-Z0-9\s,.'':;!\-—–()&]+$/.test(p)) {
+        const words = p.trim().split(/\s+/).length
+        // Must be a short phrase (1-10 words) and have at least one letter
+        return words >= 1 && words <= 10 && /[A-Z]/.test(p)
       }
       return false
     }
@@ -266,11 +271,14 @@ export default function Transcoder({ onOpenBook, theme }) {
     let curChapter = { title: "Chapter 1", paragraphs: [] }
 
     for (let p of cleanParagraphs) {
-      if (isChapterHeading(p) && curChapter.paragraphs.length > 0) {
-        rawChapters.push(curChapter)
-        curChapter = { title: p.replace(/^[#\s*]+/, '').trim(), paragraphs: [] }
-      } else if (isChapterHeading(p) && curChapter.paragraphs.length === 0) {
-        curChapter.title = p.replace(/^[#\s*]+/, '').trim()
+      if (isChapterHeading(p)) {
+        if (curChapter.paragraphs.length > 0) {
+          rawChapters.push(curChapter)
+          curChapter = { title: p.replace(/^[#\s*]+/, '').trim(), paragraphs: [] }
+        } else {
+          // Update title if we haven't accumulated any content yet
+          curChapter.title = p.replace(/^[#\s*]+/, '').trim()
+        }
       } else {
         curChapter.paragraphs.push(p)
       }
@@ -375,15 +383,30 @@ export default function Transcoder({ onOpenBook, theme }) {
     setLoadingBookId(item.id)
     setStatusMessage(`Transcoding "${item.title}" into Signal Reader...`)
 
+    // Clear stale cached version so we always re-parse fresh
+    try {
+      const stored = localStorage.getItem("absconded-custom-books")
+      if (stored) {
+        const list = JSON.parse(stored)
+        const filtered = list.filter(b => b.id !== item.id)
+        localStorage.setItem("absconded-custom-books", JSON.stringify(filtered))
+      }
+    } catch (e) {}
+
     try {
       const gutenbergId = item.gutenbergId
       let rawText = ""
+
+      // Helper: reject HTML pages disguised as text
+      const isPlainText = (t) => t && !/<html/i.test(t.substring(0, 500)) && !/<\!DOCTYPE/i.test(t.substring(0, 200))
 
       // 1. Primary: Server-side Next.js route (zero CORS issues)
       try {
         const apiRes = await fetch(`/api/transcode?id=${gutenbergId}`)
         if (apiRes.ok) {
-          rawText = await apiRes.text()
+          const t = await apiRes.text()
+          if (isPlainText(t) && t.length > 200) rawText = t
+          else console.warn("[Transcoder] API returned HTML or short response, skipping.")
         }
       } catch (e) {
         console.warn("Local API transcode route bypassed:", e)
@@ -392,9 +415,10 @@ export default function Transcoder({ onOpenBook, theme }) {
       // 2. Secondary fallback: direct public mirrors
       if (!rawText || rawText.length < 200) {
         const fallbackMirrors = [
-          `https://raw.githubusercontent.com/GITenberg/${gutenbergId}/master/${gutenbergId}.txt`,
-          `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://www.gutenberg.org/files/${gutenbergId}/${gutenbergId}-0.txt`)}`,
-          `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://www.gutenberg.org/cache/epub/${gutenbergId}/pg${gutenbergId}.txt`)}`
+          `https://www.gutenberg.org/cache/epub/${gutenbergId}/pg${gutenbergId}.txt`,
+          `https://www.gutenberg.org/files/${gutenbergId}/${gutenbergId}-0.txt`,
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://www.gutenberg.org/cache/epub/${gutenbergId}/pg${gutenbergId}.txt`)}`,
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://www.gutenberg.org/files/${gutenbergId}/${gutenbergId}-0.txt`)}`
         ]
 
         for (const mirrorUrl of fallbackMirrors) {
@@ -402,8 +426,9 @@ export default function Transcoder({ onOpenBook, theme }) {
             const res = await fetch(mirrorUrl)
             if (res.ok) {
               const txt = await res.text()
-              if (txt && txt.length > 200) {
+              if (isPlainText(txt) && txt.length > 500) {
                 rawText = txt
+                console.log(`[Transcoder] Got text from mirror: ${mirrorUrl} (${txt.length} chars)`)
                 break
               }
             }
@@ -415,7 +440,9 @@ export default function Transcoder({ onOpenBook, theme }) {
         throw new Error("Unable to retrieve book text stream from archive.")
       }
 
+      console.log(`[Transcoder] Raw text length: ${rawText.length} chars`)
       const book = parseRawTextToBook(rawText, item.title, item.author)
+      console.log(`[Transcoder] Parsed ${book.sections.length} sections for "${item.title}"`)
       book.id = item.id
       book.coverImage = item.coverImage || (item.gutenbergId ? `https://www.gutenberg.org/cache/epub/${item.gutenbergId}/pg${item.gutenbergId}.cover.medium.jpg` : "/cover-manuscript.png")
       book.credits = item.credits || (item.gutenbergId ? `Archived via Project Gutenberg (#${item.gutenbergId}). Verified Public Domain.` : "")
@@ -584,7 +611,7 @@ export default function Transcoder({ onOpenBook, theme }) {
                 setSearchQuery(e.target.value)
                 setRemoteResults([])
               }}
-              placeholder="Search by author or title (e.g. 'Dostoevsky', 'Kafka', 'Plato', 'Shakespeare', 'Tolstoy')..."
+              placeholder="Search by author or title (e.g. 'Marcus Aurelius', 'Lao Tzu', 'Plato', 'Dostoevsky', 'Kafka')..."
               className="w-full bg-black/40 border border-white/10 focus:border-white/30 rounded-lg py-4 px-6 pr-36 text-sm text-white placeholder-secondary/40 outline-none transition-all"
             />
             <div className="absolute right-2.5 top-2.5 bottom-2.5 flex items-center gap-2">
@@ -616,6 +643,7 @@ export default function Transcoder({ onOpenBook, theme }) {
           <div className="flex flex-wrap justify-center gap-3">
             {[
               { id: "all", label: `All (${CLASSICS_CATALOG.length})` },
+              { id: "ancient", label: "Ancient Wisdom & Epics" },
               { id: "success", label: "Mindset & Wealth (Success Codex)" },
               { id: "existential", label: "Existential & Psychological" },
               { id: "philosophy", label: "Philosophy & Sovereignty" },

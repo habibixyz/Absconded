@@ -328,6 +328,7 @@ export default function RootLayout({ children }) {
       <head suppressHydrationWarning>
         {/* ── Blocking theme script: runs before paint to prevent flash ── */}
         <script
+          id="theme-init-script"
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var t=localStorage.getItem('absconded-theme');if(t==='terminal'){document.documentElement.setAttribute('data-theme','terminal');document.documentElement.style.background='#0a0f0d';}else if(t==='light'){document.documentElement.setAttribute('data-theme','light');document.documentElement.style.background='#f8f5ee';}else{document.documentElement.setAttribute('data-theme','oled');document.documentElement.style.background='#050505';}}catch(e){}})()`,
@@ -336,7 +337,9 @@ export default function RootLayout({ children }) {
 
         {/* ── Structured Data ── */}
         <script
+          id="json-ld-schema"
           type="application/ld+json"
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
 
