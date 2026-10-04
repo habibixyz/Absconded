@@ -10,9 +10,20 @@ export default function AppInit() {
   useEffect(() => {
     // Focus window immediately on load so scrolling works without needing an initial click
     if (typeof window !== 'undefined') {
-      try {
-        window.focus()
-      } catch (e) {}
+      const activateScroll = () => {
+        try {
+          window.focus()
+          if (document.body && document.activeElement !== document.body) {
+            document.body.focus({ preventScroll: true })
+          }
+        } catch (e) {}
+      }
+
+      activateScroll()
+      window.addEventListener('mouseenter', activateScroll, { passive: true })
+      window.addEventListener('mousemove', activateScroll, { passive: true, once: true })
+      window.addEventListener('pointermove', activateScroll, { passive: true, once: true })
+      window.addEventListener('wheel', activateScroll, { passive: true, once: true })
 
       // Clean up any broken Gutenberg saves (1 section = failed parse)
       try {

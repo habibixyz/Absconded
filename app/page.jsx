@@ -365,6 +365,7 @@ export default function Home() {
   const [isRestoring, setIsRestoring] = useState(true)
   const [copied, setCopied] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const menuOverlayRef = useRef(null)
   const [bookStats, setBookStats] = useState({})
   const [activePart, setActivePart] = useState("book-1")
   const [checkoutProduct, setCheckoutProduct] = useState(null)
@@ -506,17 +507,27 @@ export default function Home() {
     document.documentElement.setAttribute("data-theme", resolved)
   }, [])
 
-  // Disable body scroll when menu, checkout, or app modal is open
+  // Disable body and html scroll when menu, checkout, bookmarks, or any modal is open
   useEffect(() => {
-    if (menuOpen || checkoutProduct || apkModalOpen) {
+    const isLocked = menuOpen || !!checkoutProduct || apkModalOpen || bookmarksOpen || highlightsOpen || !!activeHighlightNoteModal
+    if (isLocked) {
+      document.documentElement.classList.add('scroll-locked')
+      document.body.classList.add('scroll-locked')
+      document.documentElement.style.overflow = 'hidden'
       document.body.style.overflow = 'hidden'
     } else {
+      document.documentElement.classList.remove('scroll-locked')
+      document.body.classList.remove('scroll-locked')
+      document.documentElement.style.overflow = ''
       document.body.style.overflow = ''
     }
     return () => {
+      document.documentElement.classList.remove('scroll-locked')
+      document.body.classList.remove('scroll-locked')
+      document.documentElement.style.overflow = ''
       document.body.style.overflow = ''
     }
-  }, [menuOpen, checkoutProduct, apkModalOpen])
+  }, [menuOpen, checkoutProduct, apkModalOpen, bookmarksOpen, highlightsOpen, activeHighlightNoteModal])
 
   // Escape key closes open menus & modals
   useEffect(() => {
@@ -526,11 +537,27 @@ export default function Home() {
         if (checkoutProduct) setCheckoutProduct(null)
         if (apkModalOpen) setApkModalOpen(false)
         if (bookmarksOpen) setBookmarksOpen(false)
+        if (highlightsOpen) setHighlightsOpen(false)
+        if (activeHighlightNoteModal) setActiveHighlightNoteModal(null)
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [menuOpen, checkoutProduct, apkModalOpen, bookmarksOpen])
+  }, [menuOpen, checkoutProduct, apkModalOpen, bookmarksOpen, highlightsOpen, activeHighlightNoteModal])
+
+  // Automatically focus menu overlay when opened so it scrolls immediately without requiring a click
+  useEffect(() => {
+    if (menuOpen) {
+      const focusOverlay = () => {
+        if (menuOverlayRef.current) {
+          menuOverlayRef.current.focus({ preventScroll: true })
+        }
+      }
+      requestAnimationFrame(focusOverlay)
+      const timer = setTimeout(focusOverlay, 40)
+      return () => clearTimeout(timer)
+    }
+  }, [menuOpen])
 
   const handleThemeChange = (newTheme) => {
     setTheme(newTheme)
@@ -1508,7 +1535,10 @@ export default function Home() {
 
             {/* Hamburger Trigger */}
             <button 
-              onClick={() => setMenuOpen(prev => !prev)}
+              onClick={(e) => {
+                e.currentTarget.blur()
+                setMenuOpen(prev => !prev)
+              }}
               className="relative w-9 h-9 sm:w-10 sm:h-10 flex flex-col justify-center items-center group focus:outline-none shrink-0 cursor-pointer touch-manipulation"
               aria-label="Toggle Menu"
             >
@@ -1538,12 +1568,29 @@ export default function Home() {
       {/* Full-Screen Overlay Navigation Menu */}
       {menuOpen && (
         <div 
-          className="fixed inset-0 z-[75] bg-bg/98 backdrop-blur-2xl transition-all duration-300 ease-in-out opacity-100 pointer-events-auto visible overflow-y-auto overscroll-contain fade-in"
+          ref={menuOverlayRef}
+          tabIndex={-1}
+          onMouseEnter={() => {
+            if (menuOverlayRef.current && document.activeElement !== menuOverlayRef.current) {
+              menuOverlayRef.current.focus({ preventScroll: true })
+            }
+          }}
+          onWheel={() => {
+            if (menuOverlayRef.current && document.activeElement !== menuOverlayRef.current) {
+              menuOverlayRef.current.focus({ preventScroll: true })
+            }
+          }}
+          className="fixed inset-0 z-[75] transition-opacity duration-300 ease-in-out opacity-100 pointer-events-auto visible overflow-y-auto overscroll-contain outline-none focus:outline-none"
+          style={{
+            backgroundColor: 'var(--bg)',
+            WebkitOverflowScrolling: 'touch',
+            overscrollBehavior: 'contain',
+          }}
         >
-          {/* Decorative Grid Lines */}
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:4rem_4rem] pointer-events-none" />
+          {/* Decorative Grid Lines - Fixed background layer */}
+          <div className="fixed inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:4rem_4rem] pointer-events-none" />
 
-          <div className="relative max-w-5xl mx-auto px-6 py-20 sm:py-24 min-h-full flex flex-col justify-between">
+          <div className="relative max-w-5xl mx-auto px-6 pt-20 sm:pt-24 pb-12 sm:pb-16 min-h-full flex flex-col justify-between">
             {/* Top Bar inside Menu */}
             <div className="flex items-center justify-between border-b border-white/5 pb-6">
               <span className="text-[9px] font-mono tracking-[0.3em] uppercase text-secondary">
@@ -1555,7 +1602,7 @@ export default function Home() {
             </div>
 
             {/* Navigation Links */}
-            <div className="flex flex-col gap-5 sm:gap-8 justify-center my-auto py-6">
+            <div className="flex flex-col gap-4 sm:gap-7 justify-center my-6 sm:my-auto py-4">
               {[
                 { label: "Shelf", value: "library" },
                 { label: "Universal Reader", value: "transcoder" },
@@ -3306,7 +3353,7 @@ export default function Home() {
         onClick={scrollToTop}
         aria-label="Scroll back to top"
         className={`fixed bottom-6 right-6 sm:bottom-8 sm:right-8 z-[75] flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-black/85 backdrop-blur-md border border-white/20 hover:border-white hover:bg-white hover:text-black text-white shadow-[0_8px_32px_rgba(0,0,0,0.8)] transition-all duration-300 group cursor-pointer ${
-          showScrollTop ? "opacity-100 translate-y-0 scale-100 pointer-events-auto" : "opacity-0 translate-y-4 scale-95 pointer-events-none"
+          showScrollTop && !menuOpen && !checkoutProduct && !apkModalOpen && !bookmarksOpen && !highlightsOpen ? "opacity-100 translate-y-0 scale-100 pointer-events-auto" : "opacity-0 translate-y-4 scale-95 pointer-events-none"
         }`}
         title="Instantly return to top of page"
       >

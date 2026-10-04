@@ -7,6 +7,7 @@
 :root,
 [data-theme="oled"] {
   --bg: #050505;
+  --bg-rgb: 5, 5, 5;
   --text: #e2e2e2;
   --accent: #ffffff;
   --secondary: #8a8a8a;
@@ -27,6 +28,12 @@ body {
   overflow-x: hidden;
 }
 
+/* Strict modal & drawer scroll lock utility for both html and body */
+html.scroll-locked,
+body.scroll-locked {
+  overflow: hidden !important;
+}
+
 /* Fast tap response for buttons & links without locking root window scroll */
 button, a, input, select, textarea, [role="button"], label {
   touch-action: manipulation;
@@ -34,6 +41,7 @@ button, a, input, select, textarea, [role="button"], label {
 
 [data-theme="light"] {
   --bg: #f8f6f0;
+  --bg-rgb: 248, 246, 240;
   --text: #1c1c1a;
   --accent: #000000;
   --secondary: #42423e;
@@ -42,6 +50,7 @@ button, a, input, select, textarea, [role="button"], label {
 
 [data-theme="terminal"] {
   --bg: #0a0f0d;
+  --bg-rgb: 10, 15, 13;
   --text: #88fcb6;
   --accent: #00ff88;
   --secondary: #529e74;
