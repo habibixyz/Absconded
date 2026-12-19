@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import Link from 'next/link'
 import { books } from './data'
 import Transcoder from './components/Transcoder'
 import BookmarksDrawer from './components/BookmarksDrawer'
@@ -2743,6 +2744,15 @@ export default function Home() {
             </button>
             <a href="https://github.com/habibixyz/Absconded" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">GitHub</a>
             <a href="https://x.com/ritmir11" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">Twitter</a>
+            <Link href="/privacy" className="hover:text-white transition-colors">Privacy</Link>
+            <Link href="/terms" className="hover:text-white transition-colors">Terms</Link>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event('vyrm:open-cookie-settings'))}
+              className="hover:text-white transition-colors uppercase cursor-pointer"
+            >
+              Cookie Settings
+            </button>
           </div>
           <div className="text-secondary/50">
             Absconded by VYRM {"\u00B7"} {"\u00A9"} 2026 {"\u00B7"} Tanvir Khan

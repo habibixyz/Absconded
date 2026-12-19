@@ -1,6 +1,7 @@
 import './globals.css'
 import Script from 'next/script'
 import AppInit from './components/AppInit'
+import CookieConsent from './components/CookieConsent'
 import { Analytics } from '@vercel/analytics/next'
 
 export const viewport = {
@@ -350,6 +351,14 @@ export default function RootLayout({ children }) {
         <link rel="dns-prefetch" href="https://gutendex.com" />
       </head>
       <body className="bg-bg text-text antialiased min-h-screen">
+        {/* ── Google Consent Mode v2 defaults before AdSense ── */}
+        <script
+          id="consent-mode-init"
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{
+            __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=window.gtag||gtag;try{var c=localStorage.getItem('vyrm-cookie-consent-v1');var g=c==='accepted'?'granted':'denied';gtag('consent','default',{ad_storage:g,ad_user_data:g,ad_personalization:g,analytics_storage:g,wait_for_update:500});if(c==='essential'){window.adsbygoogle=window.adsbygoogle||[];window.adsbygoogle.requestNonPersonalizedAds=1;}}catch(e){}`,
+          }}
+        />
         {/* ── Google AdSense (Loaded safely via Next.js Script to prevent hydration mismatch) ── */}
         <Script
           id="adsense-init"
@@ -359,6 +368,7 @@ export default function RootLayout({ children }) {
         />
         <AppInit />
         {children}
+        <CookieConsent />
         <Analytics />
       </body>
     </html>
