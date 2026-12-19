@@ -1850,6 +1850,13 @@ export default function Home() {
                     </div>
                   </div>
                   <p className="text-sm font-light text-secondary leading-relaxed">{book.description}</p>
+                  <Link
+                    href={`/books/${book.id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-block mt-3 text-[9px] tracking-[0.25em] uppercase text-secondary/60 hover:text-white transition-colors font-mono"
+                  >
+                    Full Text Edition →
+                  </Link>
                 </div>
               ))}
           </div>
@@ -2744,6 +2751,7 @@ export default function Home() {
             </button>
             <a href="https://github.com/habibixyz/Absconded" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">GitHub</a>
             <a href="https://x.com/ritmir11" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">Twitter</a>
+            <Link href="/about" className="hover:text-white transition-colors">About</Link>
             <Link href="/privacy" className="hover:text-white transition-colors">Privacy</Link>
             <Link href="/terms" className="hover:text-white transition-colors">Terms</Link>
             <button

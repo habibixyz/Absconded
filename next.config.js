@@ -14,10 +14,6 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
-  devIndicators: {
-    buildActivity: false,
-    appIsrStatus: false,
-  },
   async headers() {
     return [
       {
