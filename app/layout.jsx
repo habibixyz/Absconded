@@ -1,6 +1,5 @@
 import './globals.css'
 import AppInit from './components/AppInit'
-import AdSenseScript from './components/AdSenseScript'
 import CookieConsent from './components/CookieConsent'
 import { Analytics } from '@vercel/analytics/next'
 
@@ -352,6 +351,12 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://www.gutenberg.org" />
         <link rel="dns-prefetch" href="https://gutendex.com" />
+        {/* ── Google AdSense (Literal script in <head> for AdSense crawler verification) ── */}
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3875311247701868"
+          crossOrigin="anonymous"
+        />
       </head>
       <body className="bg-bg text-text antialiased min-h-screen">
         {/* ── Google Consent Mode v2 defaults before AdSense ── */}
@@ -362,8 +367,6 @@ export default function RootLayout({ children }) {
             __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=window.gtag||gtag;try{var c=localStorage.getItem('vyrm-cookie-consent-v1');var g=c==='accepted'?'granted':'denied';gtag('consent','default',{ad_storage:g,ad_user_data:g,ad_personalization:g,analytics_storage:g,wait_for_update:500});if(c==='essential'){window.adsbygoogle=window.adsbygoogle||[];window.adsbygoogle.requestNonPersonalizedAds=1;}}catch(e){}`,
           }}
         />
-        {/* ── Google AdSense (Only on publisher-content routes, excluded on /privacy & /terms) ── */}
-        <AdSenseScript />
         <AppInit />
         {children}
         <CookieConsent />
