@@ -162,53 +162,6 @@ const timelineSignals = [
   }
 ]
 
-const storeProducts = [
-  {
-    id: "mask-beneath-chapbook",
-    title: "The Mask Beneath",
-    subtitle: "Premium Softcover Zine",
-    description: "A corporate thriller exploring identity, success, and the masks we wear in a high-stakes digital world. Bound in textured softcover with algorithmic overlays.",
-    priceUsd: 12,
-    priceInr: 999,
-    coverImage: "/mask-cover.png",
-    editionSize: 150,
-    paymentLink: "https://rzp.io/rzp/NKSvTO4y"
-  },
-  {
-    id: "room-between-lives-chapbook",
-    title: "The Room Between Lives",
-    subtitle: "Premium Softcover Zine (Vol 1 & 2)",
-    description: "Features Book One (The Chambermaid's Door) and Book Two (The Chemist's Door). Bound in thick cream linen cardstock with minimalist debossed outlines.",
-    priceUsd: 15,
-    priceInr: 1299,
-    coverImage: "/room-between-lives-cover.png",
-    editionSize: 100,
-    paymentLink: "https://rzp.io/rzp/U9brK0r"
-  },
-  {
-    id: "silent-protocol-chapbook",
-    title: "Silent Protocol",
-    subtitle: "Published on Amazon Kindle & Paperback",
-    description: "The Meridian House tech-thriller. A physical manifestation of algorithmic guilt, digital surveillance, and corporate complicity. Live on Amazon.",
-    priceUsd: 15,
-    priceInr: 1299,
-    coverImage: "/silent-protocol-cover.png",
-    editionSize: "Live on Amazon",
-    paymentLink: "https://www.amazon.com/dp/B0HBZPBXZR"
-  },
-  {
-    id: "signal-stairs-chapbook",
-    title: "The Signal and the Stairs",
-    subtitle: "Premium Softcover Zine",
-    description: "A collection of cyber-existential notes on rebuilding yourself from the bottom floor of the internet. Perfect bound, charcoal grey card cover.",
-    priceUsd: 12,
-    priceInr: 999,
-    coverImage: "/signal-stairs-cover.png",
-    editionSize: 150,
-    paymentLink: "https://rzp.io/rzp/aRZHz4"
-  }
-]
-
 // Scroll Progress Bar component that tracks screen scroll percentage
 function ScrollProgressBar({ content }) {
   const [progress, setProgress] = useState(0)
@@ -368,12 +321,6 @@ export default function Home() {
   const menuOverlayRef = useRef(null)
   const [bookStats, setBookStats] = useState({})
   const [activePart, setActivePart] = useState("book-1")
-  const [checkoutProduct, setCheckoutProduct] = useState(null)
-  const [shippingInfo, setShippingInfo] = useState({ name: "", email: "", address: "", city: "", state: "", zip: "", country: "IN" })
-  const [checkoutStep, setCheckoutStep] = useState(1)
-  const [paymentMethod, setPaymentMethod] = useState("razorpay")
-  const [customKeys, setCustomKeys] = useState({ razorpayKey: "", dodoKey: "" })
-  const [securedOrders, setSecuredOrders] = useState([])
   const [bookmarks, setBookmarks] = useState([])
   const [bookmarksOpen, setBookmarksOpen] = useState(false)
   const [bookmarkToast, setBookmarkToast] = useState("")
@@ -507,9 +454,9 @@ export default function Home() {
     document.documentElement.setAttribute("data-theme", resolved)
   }, [])
 
-  // Disable body and html scroll when menu, checkout, bookmarks, or any modal is open
+  // Disable body and html scroll when menu, bookmarks, or any modal is open
   useEffect(() => {
-    const isLocked = menuOpen || !!checkoutProduct || apkModalOpen || bookmarksOpen || highlightsOpen || !!activeHighlightNoteModal
+    const isLocked = menuOpen || apkModalOpen || bookmarksOpen || highlightsOpen || !!activeHighlightNoteModal
     if (isLocked) {
       document.documentElement.classList.add('scroll-locked')
       document.body.classList.add('scroll-locked')
@@ -527,14 +474,13 @@ export default function Home() {
       document.documentElement.style.overflow = ''
       document.body.style.overflow = ''
     }
-  }, [menuOpen, checkoutProduct, apkModalOpen, bookmarksOpen, highlightsOpen, activeHighlightNoteModal])
+  }, [menuOpen, apkModalOpen, bookmarksOpen, highlightsOpen, activeHighlightNoteModal])
 
   // Escape key closes open menus & modals
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         if (menuOpen) setMenuOpen(false)
-        if (checkoutProduct) setCheckoutProduct(null)
         if (apkModalOpen) setApkModalOpen(false)
         if (bookmarksOpen) setBookmarksOpen(false)
         if (highlightsOpen) setHighlightsOpen(false)
@@ -543,7 +489,7 @@ export default function Home() {
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [menuOpen, checkoutProduct, apkModalOpen, bookmarksOpen, highlightsOpen, activeHighlightNoteModal])
+  }, [menuOpen, apkModalOpen, bookmarksOpen, highlightsOpen, activeHighlightNoteModal])
 
   // Automatically focus menu overlay when opened so it scrolls immediately without requiring a click
   useEffect(() => {
@@ -584,8 +530,6 @@ export default function Home() {
       document.title = `Signals Feed | The Signal Collection`
     } else if (page === "about") {
       document.title = `About the Builder | The Signal Collection`
-    } else if (page === "store") {
-      document.title = `The Storehouse | Physical Artifacts`
     } else {
       document.title = `ABSCONDED | Scriptorium by VYRM`
     }
@@ -649,7 +593,7 @@ export default function Home() {
             }
             urlLoaded = true
           }
-        } else if (viewParam && ["library", "store", "transcoder", "signals"].includes(viewParam)) {
+        } else if (viewParam && ["library", "transcoder", "oracle", "signals", "about"].includes(viewParam)) {
           setPage(viewParam)
           urlLoaded = true
         }
@@ -727,23 +671,6 @@ export default function Home() {
   }, [])
 
   // Load secured orders on mount
-  useEffect(() => {
-    const savedOrders = localStorage.getItem("vyrm-secured-orders")
-    if (savedOrders) {
-      try {
-        const parsed = JSON.parse(savedOrders)
-        if (Array.isArray(parsed)) {
-          setSecuredOrders(parsed)
-        } else {
-          setSecuredOrders([])
-        }
-      } catch (e) {
-        console.error("Failed to load secured orders", e)
-        setSecuredOrders([])
-      }
-    }
-  }, [])
-
   // Keep browser URL in sync with active page / book / chapter for clean sharing
   useEffect(() => {
     if (isRestoring || typeof window === 'undefined') return
@@ -1170,41 +1097,6 @@ export default function Home() {
     setShowCover(false)
   }
 
-  const handleOrderProduct = (product) => {
-    if (product.paymentLink && product.paymentLink.includes('amazon')) {
-      window.open(product.paymentLink, '_blank')
-      return
-    }
-    setCheckoutProduct(product)
-    setCheckoutStep(1)
-    setPaymentMethod("razorpay")
-    setShippingInfo({ name: "", email: "", address: "", city: "", state: "", zip: "", country: "IN" })
-  }
-
-  const handleShippingChange = (e) => {
-    const { name, value } = e.target
-    setShippingInfo(prev => {
-      const updated = { ...prev, [name]: value }
-      if (name === "country") {
-        if (value === "IN") {
-          setPaymentMethod("razorpay")
-        } else {
-          setPaymentMethod("dodo")
-        }
-      }
-      return updated
-    })
-  }
-
-  const handleCompleteOrder = () => {
-    if (!checkoutProduct) return
-    const updatedOrders = [...securedOrders, checkoutProduct.id]
-    setSecuredOrders(updatedOrders)
-    localStorage.setItem("vyrm-secured-orders", JSON.stringify(updatedOrders))
-    setCheckoutStep(4)
-  }
-
-
   // Reading pagination statistics helper
   const getChapterStats = () => {
     if (!selectedBook || !selectedChapter) return null
@@ -1609,8 +1501,7 @@ export default function Home() {
                 { label: "Oracle", value: "oracle" },
 
                 { label: "Signals Feed", value: "signals" },
-                { label: "About", value: "about" },
-                { label: "Storehouse", value: "store" }
+                { label: "About", value: "about" }
               ].map((link, idx) => (
                 <button
                   key={link.value}
@@ -1985,24 +1876,6 @@ export default function Home() {
                 </p>
               </div>
             ))}
-          </div>
-
-          <div className="mt-32 p-12 border border-white/5 rounded-sm bg-white/[0.02] flex flex-col items-center text-center">
-            <div className="text-[10px] tracking-[0.4em] uppercase text-secondary mb-6">Collector's Status</div>
-            <p className="text-xl font-serif italic mb-8">Own a piece of the evolution.</p>
-            <button 
-              onClick={() => {
-                navigate(() => {
-                  setPage("store");
-                  setSelectedBook(null);
-                  setSelectedChapter(null);
-                  setMenuOpen(false);
-                });
-              }}
-              className="px-12 py-4 border border-white/10 hover:border-white/40 text-[9px] tracking-[0.4em] uppercase hover:bg-white hover:text-bg transition-all duration-500 cursor-pointer"
-            >
-              Enter Storehouse
-            </button>
           </div>
         </section>
       )}
@@ -2427,7 +2300,7 @@ export default function Home() {
       )}
 
       {/* Reader HUD Floating Controls */}
-      {page === "book" && selectedBook && selectedChapter && !menuOpen && !bookmarksOpen && !apkModalOpen && !checkoutProduct && (
+      {page === "book" && selectedBook && selectedChapter && !menuOpen && !bookmarksOpen && !apkModalOpen && (
         <ReaderHUD
           bookTitle={selectedBook.title}
           chapterTitle={selectedChapter.title}
@@ -2846,68 +2719,6 @@ export default function Home() {
           </div>
         </section>
       )}
-      {/* View 7: Storehouse (E-Commerce) */}
-      {page === "store" && (
-        <section className="pt-24 sm:pt-36 pb-20 px-4 sm:px-6 max-w-6xl mx-auto fade-in">
-          <header className="mb-10 sm:mb-20 text-center">
-            <p className="text-xs uppercase tracking-[0.4em] text-secondary mb-4">Physical Manifestations</p>
-            <h1 className="text-3xl sm:text-5xl font-serif italic text-white mb-8">The Storehouse</h1>
-            <div className="w-16 h-[1px] bg-white/20 mx-auto mb-8"></div>
-            <p className="text-sm font-light text-secondary max-w-2xl mx-auto leading-relaxed">
-              Premium softcover chapbooks and bound manuscripts from the Signal Collection {"\u2014"} printed and shipped <span className="text-white">within India only</span>. International editions via print-on-demand coming soon.
-            </p>
-          </header>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
-            {storeProducts.map((product) => {
-              const isSecured = Array.isArray(securedOrders) && securedOrders.includes(product.id)
-              return (
-                <div key={product.id} className="group border border-white/5 hover:border-white/20 rounded-sm bg-white/[0.01] overflow-hidden transition-all duration-500 flex flex-col justify-between">
-                  <div className="aspect-[4/5] bg-bg relative overflow-hidden flex items-center justify-center p-5">
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent z-10"></div>
-                    <img src={product.coverImage} alt={product.title} className="relative z-0 w-[82%] object-cover shadow-2xl group-hover:scale-105 transition-transform duration-700" />
-                    <div className="absolute top-4 right-4 z-20 px-3.5 py-1.5 bg-black/85 border border-white/15 text-[10px] tracking-[0.15em] uppercase text-white rounded font-mono font-medium shadow-lg">
-                      {"\u20B9"}{product.priceInr} INR
-                    </div>
-                  </div>
-                  <div className="p-8 flex-grow flex flex-col justify-between">
-                    <div>
-                      <h3 className="text-xl font-serif italic mb-2">{product.title}</h3>
-                      <p className="text-[9px] tracking-[0.2em] uppercase text-secondary mb-6">{product.subtitle}</p>
-                      <p className="text-sm font-light text-secondary/70 mb-8 leading-relaxed">
-                        {product.description}
-                      </p>
-                    </div>
-                    {isSecured ? (
-                      <button 
-                        disabled
-                        className="w-full py-4 border border-emerald-500/20 bg-emerald-500/10 text-emerald-400 rounded-sm text-[10px] tracking-[0.3em] uppercase transition-all duration-300 font-medium"
-                      >
-                        {"\u2713"} Artifact Secured
-                      </button>
-                    ) : product.paymentLink && product.paymentLink.includes('amazon') ? (
-                      <button 
-                        onClick={() => handleOrderProduct(product)}
-                        className="w-full py-4 border border-amber-500/30 hover:border-amber-500/60 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 rounded-sm text-[10px] tracking-[0.3em] uppercase transition-all duration-300 font-medium flex items-center justify-center gap-2"
-                      >
-                        <span>Buy on Amazon</span>
-                        <span className="font-mono text-xs">↗</span>
-                      </button>
-                    ) : (
-                      <button 
-                        onClick={() => handleOrderProduct(product)}
-                        className="w-full py-4 border border-white/10 hover:border-white/40 bg-white/[0.02] hover:bg-white/5 text-white rounded-sm text-[10px] tracking-[0.3em] uppercase transition-all duration-300"
-                      >
-                        Order Chapbook
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </section>
-      )}
 
       {/* View: Transcoder */}
       {page === "transcoder" && (
@@ -3048,211 +2859,6 @@ export default function Home() {
       )}
     </main>
 
-      {/* Checkout Modal — outside <main> to avoid stacking context trap */}
-      {checkoutProduct && (
-        <div
-          className="fixed inset-0 z-[65] flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-md fade-in"
-          onClick={(e) => { if (e.target === e.currentTarget) setCheckoutProduct(null) }}
-        >
-          <div className="relative w-full sm:max-w-md bg-bg border border-white/10 rounded-t-xl sm:rounded shadow-2xl flex flex-col max-h-[92vh] sm:max-h-[90vh] overscroll-contain">
-            <button
-              onClick={() => setCheckoutProduct(null)}
-              className="absolute top-4 right-4 text-secondary hover:text-white transition-colors text-base p-2 z-30"
-              aria-label="Close Checkout"
-            >
-              {"\u2715"}
-            </button>
-
-            {/* Scrollable Content Container */}
-            <div className="p-5 sm:p-8 overflow-y-auto flex-grow overscroll-contain">
-              {/* Product Header Summary */}
-              <div className="flex gap-4 pb-5 border-b border-white/5 mb-5">
-                <img src={checkoutProduct.coverImage} className="w-10 h-14 object-cover shadow border border-white/10 flex-shrink-0" alt="" />
-                <div>
-                  <h4 className="font-serif italic text-base text-white">{checkoutProduct.title}</h4>
-                  <p className="text-[9px] tracking-[0.2em] text-secondary uppercase">{checkoutProduct.subtitle}</p>
-                  <p className="text-[10px] text-white/80 mt-1 font-mono">
-                    {"\u20B9"}{checkoutProduct.priceInr} INR
-                  </p>
-                </div>
-              </div>
-
-              {/* Step 1: Shipping Details */}
-              {checkoutStep === 1 && (
-                <div className="space-y-4 fade-in">
-                  <h3 className="text-[10px] tracking-[0.3em] uppercase text-secondary mb-6">Step 1: Shipping Details</h3>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="col-span-2 sm:col-span-1">
-                      <label className="text-[8px] tracking-[0.2em] uppercase text-secondary">Full Name</label>
-                      <input
-                        type="text"
-                        name="name"
-                        placeholder="John Doe"
-                        value={shippingInfo.name}
-                        onChange={handleShippingChange}
-                        className="w-full mt-1.5 bg-white/5 border border-white/10 rounded px-3 py-2.5 text-sm text-white placeholder:text-secondary/40 focus:outline-none focus:border-white/30 transition-colors"
-                      />
-                    </div>
-                    <div className="col-span-2 sm:col-span-1">
-                      <label className="text-[8px] tracking-[0.2em] uppercase text-secondary">Email Address</label>
-                      <input
-                        type="email"
-                        name="email"
-                        placeholder="john@example.com"
-                        value={shippingInfo.email}
-                        onChange={handleShippingChange}
-                        className="w-full mt-1.5 bg-white/5 border border-white/10 rounded px-3 py-2.5 text-sm text-white placeholder:text-secondary/40 focus:outline-none focus:border-white/30 transition-colors"
-                      />
-                    </div>
-                    <div className="col-span-2">
-                      <label className="text-[8px] tracking-[0.2em] uppercase text-secondary">Shipping Address</label>
-                      <input
-                        type="text"
-                        name="address"
-                        placeholder="123 Scriptorium Way"
-                        value={shippingInfo.address}
-                        onChange={handleShippingChange}
-                        className="w-full mt-1.5 bg-white/5 border border-white/10 rounded px-3 py-2.5 text-sm text-white placeholder:text-secondary/40 focus:outline-none focus:border-white/30 transition-colors"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[8px] tracking-[0.2em] uppercase text-secondary">City</label>
-                      <input
-                        type="text"
-                        name="city"
-                        placeholder="Mumbai"
-                        value={shippingInfo.city}
-                        onChange={handleShippingChange}
-                        className="w-full mt-1.5 bg-white/5 border border-white/10 rounded px-3 py-2.5 text-sm text-white placeholder:text-secondary/40 focus:outline-none focus:border-white/30 transition-colors"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[8px] tracking-[0.2em] uppercase text-secondary">State</label>
-                      <input
-                        type="text"
-                        name="state"
-                        placeholder="MH"
-                        value={shippingInfo.state}
-                        onChange={handleShippingChange}
-                        className="w-full mt-1.5 bg-white/5 border border-white/10 rounded px-3 py-2.5 text-sm text-white placeholder:text-secondary/40 focus:outline-none focus:border-white/30 transition-colors"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[8px] tracking-[0.2em] uppercase text-secondary">ZIP / PIN Code</label>
-                      <input
-                        type="text"
-                        name="zip"
-                        placeholder="400001"
-                        value={shippingInfo.zip}
-                        onChange={handleShippingChange}
-                        className="w-full mt-1.5 bg-white/5 border border-white/10 rounded px-3 py-2.5 text-sm text-white placeholder:text-secondary/40 focus:outline-none focus:border-white/30 transition-colors"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[8px] tracking-[0.2em] uppercase text-secondary">Country</label>
-                      <select
-                        name="country"
-                        value={shippingInfo.country}
-                        onChange={handleShippingChange}
-                        className="w-full mt-1.5 bg-bg border border-white/10 rounded px-3 py-2.5 text-sm text-white focus:outline-none focus:border-white/30 transition-colors"
-                      >
-                        <option value="IN">India (Razorpay Supported)</option>
-                      </select>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => {
-                      if (shippingInfo.name && shippingInfo.email && shippingInfo.address && shippingInfo.city) {
-                        setCheckoutStep(2)
-                      }
-                    }}
-                    className="w-full mt-6 py-3 bg-white text-bg hover:bg-white/90 rounded text-[10px] tracking-[0.3em] uppercase transition-all duration-300 font-medium"
-                  >
-                    Continue to Review {"\u2192"}
-                  </button>
-                </div>
-              )}
-
-              {/* Step 2: Order Review */}
-              {checkoutStep === 2 && (
-                <div className="space-y-6 fade-in">
-                  <h3 className="text-[10px] tracking-[0.3em] uppercase text-secondary mb-6">Step 2: Review Your Order</h3>
-                  <div className="space-y-3 text-xs text-secondary/80 font-mono bg-white/[0.02] border border-white/5 rounded p-4">
-                    <p><span className="text-white">SHIP TO:</span> {shippingInfo.name}, {shippingInfo.address}, {shippingInfo.city}, {shippingInfo.state} {shippingInfo.zip}</p>
-                    <p><span className="text-white">EMAIL:</span> {shippingInfo.email}</p>
-                    <p><span className="text-white">AMOUNT:</span> {"\u20B9"}{checkoutProduct.priceInr} INR</p>
-                    <p><span className="text-white">DELIVERY:</span> India only {"\u00B7"} 4{"\u2013"}5 days print + 4{"\u2013"}5 days ship</p>
-                  </div>
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => setCheckoutStep(1)}
-                      className="flex-1 py-3 border border-white/10 hover:border-white/30 rounded text-[10px] tracking-[0.2em] uppercase transition-all"
-                    >
-                      {"\u2190"} Back
-                    </button>
-                    <button
-                      onClick={() => setCheckoutStep(3)}
-                      className="flex-1 py-3 bg-white text-bg hover:bg-white/90 rounded text-[10px] tracking-[0.3em] uppercase transition-all font-medium"
-                    >
-                      Proceed to Pay {"\u2192"}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Step 3: Payment */}
-              {checkoutStep === 3 && (
-                <div className="space-y-6 fade-in">
-                  <h3 className="text-[10px] tracking-[0.3em] uppercase text-secondary mb-4">Step 3: Secure Payment</h3>
-                  <div className="space-y-3 text-xs text-secondary/70 leading-relaxed border border-white/5 rounded p-4 bg-white/[0.02]">
-                    <p>We are opening a secure payment portal in a new tab to complete your transaction for <span className="text-white">{checkoutProduct.title}</span>.</p>
-                    <p>{"\u2022"} <span className="text-white">Amount:</span> {"\u20B9"}{checkoutProduct.priceInr}</p>
-                    <p>{"\u2022"} <span className="text-white">Delivery:</span> 4{"\u2013"}5 days printing + 4{"\u2013"}5 days shipping (India only)</p>
-                    <p>{"\u2022"} <span className="text-white">Confirmation:</span> Email sent after payment</p>
-                  </div>
-                  <button
-                    className="w-full py-3.5 bg-white text-bg hover:bg-white/90 rounded text-[10px] tracking-[0.3em] uppercase font-bold transition-all duration-300 active:scale-95"
-                    onClick={() => {
-                      window.open(checkoutProduct.paymentLink, '_blank')
-                      setCheckoutStep(4)
-                    }}
-                  >
-                    Pay {"\u20B9"}{checkoutProduct.priceInr} via Razorpay {"\u2192"}
-                  </button>
-                  <button
-                    onClick={() => setCheckoutProduct(null)}
-                    className="w-full py-2 text-[9px] tracking-[0.2em] uppercase text-secondary/50 hover:text-secondary transition-colors"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              )}
-
-              {/* Step 4: Confirmation */}
-              {checkoutStep === 4 && (
-                <div className="space-y-6 fade-in text-center py-4">
-                  <div className="text-3xl mb-2">{"\u2726"}</div>
-                  <h3 className="text-base font-serif italic text-white">Order Initiated</h3>
-                  <div className="space-y-2 text-xs text-secondary/70 font-mono text-left border border-white/5 rounded p-4 bg-white/[0.02]">
-                    <p><span className="text-white">ITEM:</span> {checkoutProduct.title}</p>
-                    <p><span className="text-white">STATUS:</span> Payment portal opened</p>
-                    <p><span className="text-white">NEXT:</span> Complete payment in the Razorpay tab</p>
-                    <p><span className="text-white">EMAIL:</span> Confirmation sent after payment</p>
-                    <p><span className="text-white">DELIVERY:</span> 4{"\u2013"}5 days print + 4{"\u2013"}5 days ship</p>
-                  </div>
-                  <button
-                    className="w-full mt-6 py-3 bg-white text-bg hover:bg-white/90 rounded text-[10px] tracking-[0.3em] uppercase transition-all duration-300 font-medium"
-                    onClick={() => setCheckoutProduct(null)}
-                  >
-                    Return to Storehouse
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Add to Home Screen & PWA Web App Guide Modal */}
       {apkModalOpen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md fade-in">
@@ -3353,7 +2959,7 @@ export default function Home() {
         onClick={scrollToTop}
         aria-label="Scroll back to top"
         className={`fixed bottom-6 right-6 sm:bottom-8 sm:right-8 z-[75] flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-black/85 backdrop-blur-md border border-white/20 hover:border-white hover:bg-white hover:text-black text-white shadow-[0_8px_32px_rgba(0,0,0,0.8)] transition-all duration-300 group cursor-pointer ${
-          showScrollTop && !menuOpen && !checkoutProduct && !apkModalOpen && !bookmarksOpen && !highlightsOpen ? "opacity-100 translate-y-0 scale-100 pointer-events-auto" : "opacity-0 translate-y-4 scale-95 pointer-events-none"
+          showScrollTop && !menuOpen && !apkModalOpen && !bookmarksOpen && !highlightsOpen ? "opacity-100 translate-y-0 scale-100 pointer-events-auto" : "opacity-0 translate-y-4 scale-95 pointer-events-none"
         }`}
         title="Instantly return to top of page"
       >

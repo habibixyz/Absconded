@@ -3,6 +3,9 @@ import Link from 'next/link'
 export const metadata = {
   title: 'Privacy Policy & Terms | VYRM',
   description: 'Privacy policy, cookies, and terms of service for Absconded and VYRM Scriptorium.',
+  alternates: {
+    canonical: 'https://vyrm.space/privacy',
+  },
 }
 
 export default function PrivacyPage() {

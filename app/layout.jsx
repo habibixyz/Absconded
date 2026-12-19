@@ -136,7 +136,7 @@ const jsonLd = {
       url: SITE_URL,
       name: SITE_NAME,
       description:
-        'A digital manuscript library, physical chapbook press, and distraction-free universal reading room by Tanvir Khan.',
+        'A digital manuscript library and distraction-free universal reading room by Tanvir Khan.',
       inLanguage: 'en-US',
       publisher: {
         '@id': `${SITE_URL}/#person`,
@@ -304,13 +304,13 @@ const jsonLd = {
           '@type': 'ListItem',
           position: 2,
           name: 'The Universal Reader',
-          item: `${SITE_URL}/#reader`,
+          item: `${SITE_URL}/?view=transcoder`,
         },
         {
           '@type': 'ListItem',
           position: 3,
-          name: 'The Storehouse',
-          item: `${SITE_URL}/#storehouse`,
+          name: 'Privacy Policy',
+          item: `${SITE_URL}/privacy`,
         },
       ],
     },
