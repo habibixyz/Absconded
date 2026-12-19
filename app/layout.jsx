@@ -1,6 +1,6 @@
 import './globals.css'
-import Script from 'next/script'
 import AppInit from './components/AppInit'
+import AdSenseScript from './components/AdSenseScript'
 import CookieConsent from './components/CookieConsent'
 import { Analytics } from '@vercel/analytics/next'
 
@@ -123,6 +123,9 @@ export const metadata = {
 
   verification: {
     google: 'n7V338hKpXPWrDYQVhC7dvhVgLqRbjBjL2PmF1ytmq0',
+  },
+  other: {
+    'google-adsense-account': 'ca-pub-3875311247701868',
   },
 }
 
@@ -359,13 +362,8 @@ export default function RootLayout({ children }) {
             __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=window.gtag||gtag;try{var c=localStorage.getItem('vyrm-cookie-consent-v1');var g=c==='accepted'?'granted':'denied';gtag('consent','default',{ad_storage:g,ad_user_data:g,ad_personalization:g,analytics_storage:g,wait_for_update:500});if(c==='essential'){window.adsbygoogle=window.adsbygoogle||[];window.adsbygoogle.requestNonPersonalizedAds=1;}}catch(e){}`,
           }}
         />
-        {/* ── Google AdSense (Loaded safely via Next.js Script to prevent hydration mismatch) ── */}
-        <Script
-          id="adsense-init"
-          strategy="afterInteractive"
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3888734512067703"
-          crossOrigin="anonymous"
-        />
+        {/* ── Google AdSense (Only on publisher-content routes, excluded on /privacy & /terms) ── */}
+        <AdSenseScript />
         <AppInit />
         {children}
         <CookieConsent />

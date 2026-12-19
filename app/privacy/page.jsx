@@ -60,7 +60,7 @@ export default function PrivacyPage() {
           </h2>
           <p className="mb-3">
             We use <strong>Google AdSense</strong> (publisher ID{' '}
-            <code className="text-white">ca-pub-3888734512067703</code>) to display ads that keep
+            <code className="text-white">ca-pub-3875311247701868</code>) to display ads that keep
             our original manuscripts and the Universal Reader free.
           </p>
           <ul className="list-disc pl-5 space-y-2">
